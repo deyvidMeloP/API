@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.beans.factory.annotation.Autowired;
-
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 
 import com.Kabum.Kabum.Service.ProductService;
+
 import com.Kabum.Kabum.Entity.Product;
 import com.Kabum.Kabum.Entity.Images;
 import com.Kabum.Kabum.Entity.Brands;
@@ -23,23 +25,14 @@ import com.Kabum.Kabum.Entity.ProductCategory;
 
 import java.util.List;
 
-
-
 /*netstat -ano | findstr :8080*/
 @RestController
-@CrossOrigin(origins = "http://localhost:8080") 
+@CrossOrigin(origins = "*") 
 public class ProductController {
 
 	@Autowired
 	private ProductService productService;
-	
-	/*@PostMapping("/addProduct")
-	public Product postDetails(@RequestBody Product product) {
-	
-		return productService.saveDetails(product);
-	
-	}*/
-	
+	 	
     @GetMapping("/api/products")
     public List<Product> getAllProducts() {
         return productService.getAllProducts();
@@ -52,6 +45,7 @@ public class ProductController {
     
     @GetMapping("/api/brands")
     public List<Brands> getAllBrands(){
+    	
     	return productService.getAllBrands();
     }
     
@@ -90,3 +84,17 @@ public class ProductController {
         }
     }
 }
+
+
+
+
+/*Host
+ep-plain-sea-ayqiq8w9.c-5.us-east-2.aws.neon.tech
+Database
+neondb
+Role
+neondb_owner
+Password
+************
+Pooler host
+ep-plain-sea-ayqiq8w9-pooler.c-5.us-east-2.aws.neon.tech*/

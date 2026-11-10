@@ -1,7 +1,6 @@
 package com.Kabum.Kabum.Service;
 
 import org.springframework.stereotype.Service;
-
 import com.Kabum.Kabum.Entity.Brands;
 import com.Kabum.Kabum.Entity.Product;
 import com.Kabum.Kabum.Entity.Departments;
@@ -13,12 +12,14 @@ import com.Kabum.Kabum.Repository.BrandsRepo;
 import com.Kabum.Kabum.Repository.DepartmentsRepo;
 import com.Kabum.Kabum.Repository.SectionRepo;
 import com.Kabum.Kabum.Repository.SubsectionRepo;
+
 import com.Kabum.Kabum.Repository.CategoriesRepo;
 import com.Kabum.Kabum.Repository.ProductCategoryRepo;
 import com.Kabum.Kabum.Entity.Images;
 import com.Kabum.Kabum.Entity.ProductCategory;
 import com.Kabum.Kabum.Repository.ImagesRepo;
 import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,8 +50,7 @@ public class ProductService {
     
     @Autowired 
     private ProductCategoryRepo productCategoryRepo;
-    
-    
+	
     public List<Product> getAllProducts() {
         return productRepo.findAll();
     }
