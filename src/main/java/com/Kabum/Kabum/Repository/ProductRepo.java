@@ -11,7 +11,7 @@ import com.Kabum.Kabum.Entity.Product;
 public interface ProductRepo extends JpaRepository<Product, Integer>{
 
 	@Modifying
-    @Query("UPDATE Product p SET p.visits = :visits WHERE p.id_Product = :id")
-    void updateVisits(@Param("id") int id, @Param("visits") int visits);
+    @Query("UPDATE Product p SET p.visits = COALESCE(p.visits, 0) + 1 WHERE p.id_Product = :id")
+    int incrementVisits(@Param("id") int id);
 	 
 }

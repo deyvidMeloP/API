@@ -1,11 +1,10 @@
 package com.Kabum.Kabum.Controller;
 
-import java.util.Map;
 
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,14 +73,10 @@ public class ProductController {
     	return productService.getAllProductCategory();
     }
     
-    @PutMapping("/api/products/{id}/visits")
-    public void updateProductVisits(@PathVariable("id") int id, @RequestBody Map<String, Integer> payload) {
-        if (payload.containsKey("visits")) {
-            int visits = payload.get("visits");
-            productService.updateProductVisits(id, visits);
-        } else {
-            throw new IllegalArgumentException("Key 'visits' is missing in the request body");
-        }
+    @PostMapping("/api/products/{id}/visits")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void registerProductVisit(@PathVariable("id") int id) {
+        productService.registerProductVisit(id);
     }
 }
 

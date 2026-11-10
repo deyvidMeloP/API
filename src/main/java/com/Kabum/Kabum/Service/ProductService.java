@@ -22,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 
 
@@ -89,8 +91,10 @@ public class ProductService {
     }
     
     @Transactional
-    public void updateProductVisits(int id, int visits) {
-        productRepo.updateVisits(id, visits);
+    public void registerProductVisit(int id) {
+        if (productRepo.incrementVisits(id) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
     }
     
 }
