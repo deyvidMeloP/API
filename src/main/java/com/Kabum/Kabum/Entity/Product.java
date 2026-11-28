@@ -45,7 +45,7 @@ public class Product {
     private String imageUrl;
     
     @Column(name = "visits_product")
-    private int visits;
+    private Integer visits = 0;
     
     @Column(name = "sc_id")
     private int scId;
@@ -87,7 +87,7 @@ public class Product {
     }
     
     public int getVisits() {
-        return visits;   
+        return visits == null ? 0 : visits;
     }
     
     public int getScId() {
