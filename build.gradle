@@ -32,9 +32,23 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+    useJUnitPlatform { excludeTags 'postgres' }
+    systemProperty 'spring.profiles.active', 'test'
 }
 
 tasks.withType(JavaCompile) {
     options.compilerArgs << '-parameters'
+}
+
+tasks.register('postgresTest', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'postgres' }
+    systemProperty 'spring.profiles.active', 'integration'
+    onlyIf { System.getenv('KABUM_ISOLATED_DATABASE') == 'true' }
+    shouldRunAfter test
+}
+
+tasks.named('bootRun') {
+    systemProperty 'spring.profiles.active', 'local'
 }

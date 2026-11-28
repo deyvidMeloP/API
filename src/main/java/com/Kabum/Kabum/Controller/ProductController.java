@@ -1,7 +1,6 @@
 package com.Kabum.Kabum.Controller;
 
 
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -26,7 +25,6 @@ import java.util.List;
 
 /*netstat -ano | findstr :8080*/
 @RestController
-@CrossOrigin(origins = "*") 
 public class ProductController {
 
 	@Autowired
