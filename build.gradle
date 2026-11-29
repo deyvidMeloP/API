@@ -43,7 +43,7 @@ tasks.withType(JavaCompile) {
 tasks.register('postgresTest', Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
-    useJUnitPlatform { includeTags 'postgres' }
+    useJUnitPlatform { includeTags 'postgres'; excludeTags 'catalog' }
     systemProperty 'spring.profiles.active', 'integration'
     onlyIf { System.getenv('KABUM_ISOLATED_DATABASE') == 'true' }
     shouldRunAfter test
@@ -51,4 +51,18 @@ tasks.register('postgresTest', Test) {
 
 tasks.named('bootRun') {
     systemProperty 'spring.profiles.active', 'local'
+}
+
+tasks.register('catalogTest', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'catalog' }
+    systemProperty 'spring.profiles.active', 'integration'
+    systemProperty 'kabum.catalog.enabled', 'true'
+    doFirst {
+        if (System.getenv('KABUM_CATALOG_EXPERIMENTAL') != 'true') {
+            throw new GradleException('Confirme explicitamente o banco experimental antes de executar catalogTest')
+        }
+    }
+    shouldRunAfter test
 }
