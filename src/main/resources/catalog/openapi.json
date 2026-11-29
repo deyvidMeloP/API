@@ -1,0 +1,1726 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kabum catalog API",
+    "version": "0.2.0-experimental",
+    "description": "Read-only catalog implementation. Explicit experimental opt-in on isolated PostgreSQL 5434. Legacy endpoints and atomic visits remain available."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080",
+      "description": "Local only; port can be configured explicitly."
+    }
+  ],
+  "paths": {
+    "/api/catalog/categories": {
+      "get": {
+        "summary": "Active hierarchy of variable depth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Typed response from the experimental read API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryNode"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected catalog failure; internal details are not exposed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "experimental-implemented"
+      }
+    },
+    "/api/catalog/categories/{id}": {
+      "get": {
+        "summary": "Category, canonical breadcrumb and direct children",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Typed response from the experimental read API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected catalog failure; internal details are not exposed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "experimental-implemented"
+      }
+    },
+    "/api/catalog/products": {
+      "get": {
+        "summary": "Server-side catalog search",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "description": "Optional category id; absent means all published visible products.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "includeDescendants",
+            "in": "query",
+            "required": false,
+            "description": "Select the visible subtree; false means exact assignments.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "facets",
+            "in": "query",
+            "required": false,
+            "description": "JSON object of attribute IDs to option ID arrays. OR within each array; AND between attributes. Encode once with HttpParams.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnumSelections"
+                },
+                "example": {
+                  "10": [
+                    102
+                  ],
+                  "20": [
+                    201,
+                    202
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "ranges",
+            "in": "query",
+            "required": false,
+            "description": "JSON object of attribute IDs to canonical-unit decimal ranges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumericRanges"
+                },
+                "example": {
+                  "30": {
+                    "min": "8"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive advertised cash price shown by the storefront; not Prime/card.",
+            "schema": {
+              "$ref": "#/components/schemas/AdvertisedPriceFilter"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive advertised cash price shown by the storefront; not Prime/card.",
+            "schema": {
+              "$ref": "#/components/schemas/AdvertisedPriceFilter"
+            }
+          },
+          {
+            "name": "manufacturerId",
+            "in": "query",
+            "required": false,
+            "description": "Repeated query parameter; OR within manufacturer. Omit to clear.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32",
+                "maximum": 2147483647
+              },
+              "minItems": 1,
+              "maxItems": 100
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "description": "Omit to include all stock states.",
+            "schema": {
+              "enum": [
+                "in-stock",
+                "out-of-stock",
+                "unknown"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Stable id tie-breaker is always appended.",
+            "schema": {
+              "enum": [
+                "id",
+                "price_asc",
+                "price_desc",
+                "visits_desc"
+              ],
+              "default": "id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "default": 0,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 24
+            }
+          },
+          {
+            "name": "includeFacets",
+            "in": "query",
+            "required": false,
+            "description": "Filters page requests true; content, totals, price bounds and facets share one read-only database snapshot.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Typed response from the experimental read API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected catalog failure; internal details are not exposed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "experimental-implemented"
+      }
+    },
+    "/api/catalog/products/{id}": {
+      "get": {
+        "summary": "Detail by stable product ID; GET never increments visits",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Typed response from the experimental read API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected catalog failure; internal details are not exposed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "experimental-implemented"
+      }
+    },
+    "/api/catalog/products/{id}/related": {
+      "get": {
+        "summary": "Same primary category, excluding self; visits descending then id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "No textual/manufacturer heuristics.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 24,
+              "default": 8
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Typed response from the experimental read API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCard"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected catalog failure; internal details are not exposed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "experimental-implemented"
+      }
+    },
+    "/api/catalog/categories/{id}/facets": {
+      "get": {
+        "summary": "Facet metadata and disjunctive counts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "includeDescendants",
+            "in": "query",
+            "required": false,
+            "description": "Select the visible subtree; false means exact assignments.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "facets",
+            "in": "query",
+            "required": false,
+            "description": "JSON object of attribute IDs to option ID arrays. OR within each array; AND between attributes. Encode once with HttpParams.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnumSelections"
+                },
+                "example": {
+                  "10": [
+                    102
+                  ],
+                  "20": [
+                    201,
+                    202
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "ranges",
+            "in": "query",
+            "required": false,
+            "description": "JSON object of attribute IDs to canonical-unit decimal ranges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumericRanges"
+                },
+                "example": {
+                  "30": {
+                    "min": "8"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive advertised cash price shown by the storefront; not Prime/card.",
+            "schema": {
+              "$ref": "#/components/schemas/AdvertisedPriceFilter"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive advertised cash price shown by the storefront; not Prime/card.",
+            "schema": {
+              "$ref": "#/components/schemas/AdvertisedPriceFilter"
+            }
+          },
+          {
+            "name": "manufacturerId",
+            "in": "query",
+            "required": false,
+            "description": "Repeated query parameter; OR within manufacturer. Omit to clear.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32",
+                "maximum": 2147483647
+              },
+              "minItems": 1,
+              "maxItems": 100
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "description": "Omit to include all stock states.",
+            "schema": {
+              "enum": [
+                "in-stock",
+                "out-of-stock",
+                "unknown"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Typed response from the experimental read API.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacetResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected catalog failure; internal details are not exposed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "experimental-implemented"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Decimal": {
+        "type": "string",
+        "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+      },
+      "CategorySummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "parentId",
+          "displayOrder"
+        ],
+        "additionalProperties": false
+      },
+      "CategoryNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryNode"
+            }
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "parentId",
+          "displayOrder",
+          "children"
+        ],
+        "additionalProperties": false
+      },
+      "CategoryDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "breadcrumbs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySummary"
+            }
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySummary"
+            }
+          },
+          "includeDescendantsDefault": {
+            "type": "boolean"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "parentId",
+          "displayOrder",
+          "breadcrumbs",
+          "children",
+          "includeDescendantsDefault"
+        ],
+        "additionalProperties": false
+      },
+      "Manufacturer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondaryLogoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "logoUrl",
+          "secondaryLogoUrl"
+        ],
+        "additionalProperties": false
+      },
+      "ProductCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "canonicalSlug": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basePrice": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "availability": {
+            "enum": [
+              "in-stock",
+              "out-of-stock",
+              "unknown"
+            ]
+          },
+          "stockQuantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Manufacturer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "primaryCategory": {
+            "$ref": "#/components/schemas/CategorySummary"
+          },
+          "advertisedPrice": {
+            "$ref": "#/components/schemas/Price"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "canonicalSlug",
+          "imageUrl",
+          "basePrice",
+          "availability",
+          "stockQuantity",
+          "manufacturer",
+          "visits",
+          "primaryCategory",
+          "advertisedPrice"
+        ],
+        "additionalProperties": false
+      },
+      "ProductImage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "source": {
+            "enum": [
+              "PRIMARY",
+              "COLLECTION"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "order",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "EnumAttribute": {
+        "type": "object",
+        "properties": {
+          "attributeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "const": "enum"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "optionId": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "optionId",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "attributeId",
+          "code",
+          "name",
+          "type",
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "NumberAttribute": {
+        "type": "object",
+        "properties": {
+          "attributeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "const": "number"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "attributeId",
+          "code",
+          "name",
+          "type",
+          "value",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "TextAttribute": {
+        "type": "object",
+        "properties": {
+          "attributeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "const": "text"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attributeId",
+          "code",
+          "name",
+          "type",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "ProductAttribute": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EnumAttribute"
+          },
+          {
+            "$ref": "#/components/schemas/NumberAttribute"
+          },
+          {
+            "$ref": "#/components/schemas/TextAttribute"
+          }
+        ]
+      },
+      "ProductDetail": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductCard"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImage"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySummary"
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductAttribute"
+            }
+          }
+        },
+        "required": [
+          "product",
+          "images",
+          "categories",
+          "attributes"
+        ],
+        "additionalProperties": false
+      },
+      "FacetOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "count",
+          "selected"
+        ],
+        "additionalProperties": false
+      },
+      "ManufacturerFacet": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "const": "manufacturer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "EnumFacet": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "const": "attribute"
+          },
+          "attributeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "const": "enum"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "attributeId",
+          "code",
+          "name",
+          "type",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "NumberFacet": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "const": "attribute"
+          },
+          "attributeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "const": "number"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectedMinimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectedMaximum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "source",
+          "attributeId",
+          "code",
+          "name",
+          "type",
+          "unit",
+          "minimum",
+          "maximum",
+          "selectedMinimum",
+          "selectedMaximum",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "Facet": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ManufacturerFacet"
+          },
+          {
+            "$ref": "#/components/schemas/EnumFacet"
+          },
+          {
+            "$ref": "#/components/schemas/NumberFacet"
+          }
+        ]
+      },
+      "NumericRange": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "$ref": "#/components/schemas/FilterDecimal"
+          },
+          "max": {
+            "$ref": "#/components/schemas/FilterDecimal"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "min"
+            ]
+          },
+          {
+            "required": [
+              "max"
+            ]
+          }
+        ]
+      },
+      "EnumSelections": {
+        "type": "object",
+        "patternProperties": {
+          "^[1-9][0-9]*$": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "additionalProperties": false,
+        "maxProperties": 50
+      },
+      "NumericRanges": {
+        "type": "object",
+        "patternProperties": {
+          "^[1-9][0-9]*$": {
+            "$ref": "#/components/schemas/NumericRange"
+          }
+        },
+        "additionalProperties": false,
+        "maxProperties": 50
+      },
+      "FilterState": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "includeDescendants": {
+            "type": "boolean"
+          },
+          "manufacturerIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 2147483647
+            }
+          },
+          "enumSelections": {
+            "$ref": "#/components/schemas/EnumSelections"
+          },
+          "numericRanges": {
+            "$ref": "#/components/schemas/NumericRanges"
+          },
+          "minPrice": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "maxPrice": {
+            "$ref": "#/components/schemas/Decimal"
+          },
+          "availability": {
+            "enum": [
+              "in-stock",
+              "out-of-stock",
+              "unknown"
+            ]
+          },
+          "sort": {
+            "enum": [
+              "id",
+              "price_asc",
+              "price_desc",
+              "visits_desc"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "categoryId",
+          "includeDescendants",
+          "manufacturerIds",
+          "enumSelections",
+          "numericRanges",
+          "sort",
+          "page",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "ProductPage": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "sort": {
+            "enum": [
+              "id",
+              "price_asc",
+              "price_desc",
+              "visits_desc"
+            ]
+          },
+          "priceBasis": {
+            "const": "ADVERTISED_CASH"
+          },
+          "priceBounds": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "maximum": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decimal"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "additionalProperties": false
+          },
+          "appliedFilters": {
+            "$ref": "#/components/schemas/FilterState"
+          },
+          "facets": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Facet"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages",
+          "sort",
+          "priceBasis",
+          "priceBounds",
+          "appliedFilters"
+        ],
+        "additionalProperties": false
+      },
+      "FacetResponse": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "priceBasis": {
+            "const": "ADVERTISED_CASH"
+          },
+          "countsMode": {
+            "const": "DISJUNCTIVE"
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            }
+          }
+        },
+        "required": [
+          "categoryId",
+          "totalElements",
+          "priceBasis",
+          "countsMode",
+          "facets"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance"
+        ],
+        "additionalProperties": false
+      },
+      "Price": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "const": "BRL"
+          },
+          "basis": {
+            "enum": [
+              "BASE",
+              "ADVERTISED_CASH"
+            ]
+          },
+          "discountPercent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "basis",
+          "discountPercent"
+        ],
+        "additionalProperties": false
+      },
+      "AdvertisedPriceFilter": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+        "maxLength": 30,
+        "description": "Inclusive advertised cash price, at most two decimals and below 1000000000000. No Prime/card rules."
+      },
+      "FilterDecimal": {
+        "type": "string",
+        "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$",
+        "maxLength": 30
+      }
+    }
+  }
+}
