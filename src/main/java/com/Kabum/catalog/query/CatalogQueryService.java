@@ -40,6 +40,10 @@ import static com.Kabum.catalog.api.CatalogRequestException.*;
         return new Page(repository.page(filter), filter.page(), filter.size(), total, (int)((total + filter.size() - 1) / filter.size()), filter.sort(), "ADVERTISED_CASH", aggregate.bounds(), filter, includeFacets ? buildFacets(filter, definitions, aggregate.stats()) : null);
     }
 
+    public List<ProductCard> suggestions(Search filter) {
+        return repository.page(filter);
+    }
+
     public FacetResponse facets(Search filter) {
         List<CatalogQueryRepository.Definition> definitions = validate(filter);
         var aggregate = repository.aggregate(filter, definitions, true);
@@ -48,7 +52,8 @@ import static com.Kabum.catalog.api.CatalogRequestException.*;
 
     private List<CatalogQueryRepository.Definition> validate(Search filter) {
         if (filter.categoryId() != null && !repository.categoryExists(filter.categoryId())) throw missing();
-        List<CatalogQueryRepository.Definition> definitions = repository.definitions(filter.categoryId(), filter.includeDescendants());
+        List<CatalogQueryRepository.Definition> definitions = filter.q() != null && filter.categoryId() == null
+            ? List.of() : repository.definitions(filter.categoryId(), filter.includeDescendants());
         Map<Integer, String> types = definitions.stream().collect(Collectors.toMap(CatalogQueryRepository.Definition::id, CatalogQueryRepository.Definition::type));
         filter.enumSelections().forEach((attribute, options) -> {
             if (!"enum".equals(types.get(attribute))) throw invalid("Faceta indisponível neste contexto");

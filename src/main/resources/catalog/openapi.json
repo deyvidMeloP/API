@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Kabum catalog API",
-    "version": "0.2.0-experimental",
+    "version": "0.3.0-experimental",
     "description": "Read-only catalog implementation. Explicit experimental opt-in on isolated PostgreSQL 5434. Legacy endpoints and atomic visits remain available."
   },
   "servers": [
@@ -130,6 +130,16 @@
         "summary": "Server-side catalog search",
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "NFKC, trim/collapse whitespace; maximum 120 Unicode code points, eight AND terms, raw maximum 512 UTF-16 units. Empty means absent. Literal substrings in normalized name or manufacturer, case/Portuguese accent insensitive. No wildcards, operators, stemming or fuzzy matching.",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
             "name": "categoryId",
             "in": "query",
             "required": false,
@@ -244,15 +254,15 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "Stable id tie-breaker is always appended.",
+            "description": "Default relevance with q, id without q. Relevance requires q. Exact name, name prefix, phrase, all terms in name, manufacturer/mixed; ID tie-break.",
             "schema": {
               "enum": [
                 "id",
                 "price_asc",
                 "price_desc",
-                "visits_desc"
-              ],
-              "default": "id"
+                "visits_desc",
+                "relevance"
+              ]
             }
           },
           {
@@ -478,6 +488,16 @@
         "summary": "Facet metadata and disjunctive counts",
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "NFKC, trim/collapse whitespace; maximum 120 Unicode code points, eight AND terms, raw maximum 512 UTF-16 units. Empty means absent. Literal substrings in normalized name or manufacturer, case/Portuguese accent insensitive. No wildcards, operators, stemming or fuzzy matching.",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -631,6 +651,71 @@
           }
         },
         "x-status": "experimental-implemented"
+      }
+    },
+    "/api/catalog/products/suggestions": {
+      "get": {
+        "summary": "Bounded product suggestions using the same candidate query, without total, price-bound or facet aggregation",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "NFKC, trim/collapse whitespace; maximum 120 Unicode code points, eight AND terms, raw maximum 512 UTF-16 units. Empty means absent. Literal substrings in normalized name or manufacturer, case/Portuguese accent insensitive. No wildcards, operators, stemming or fuzzy matching.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "default": 6
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked eligible products, possibly empty; no visit increment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCard"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input or missing/inactive resource. No hidden fallback.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1451,7 +1536,8 @@
               "id",
               "price_asc",
               "price_desc",
-              "visits_desc"
+              "visits_desc",
+              "relevance"
             ]
           },
           "page": {
@@ -1465,6 +1551,10 @@
             "format": "int32",
             "minimum": 1,
             "maximum": 100
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 120
           }
         },
         "required": [
@@ -1516,7 +1606,8 @@
               "id",
               "price_asc",
               "price_desc",
-              "visits_desc"
+              "visits_desc",
+              "relevance"
             ]
           },
           "priceBasis": {

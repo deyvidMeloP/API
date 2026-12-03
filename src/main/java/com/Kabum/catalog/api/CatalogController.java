@@ -23,6 +23,9 @@ import static com.Kabum.catalog.api.CatalogDtos.*;
     @GetMapping("/products") public Page products(@RequestParam MultiValueMap < String, String> parameters) {
         return service.search(parser.parse(parameters), parser.includeFacets(parameters));
     }
+    @GetMapping("/products/suggestions") public List<ProductCard> suggestions(@RequestParam MultiValueMap<String, String> parameters) {
+        return service.suggestions(parser.suggestions(parameters));
+    }
     @GetMapping("/products/{id}") public ProductDetail product(@PathVariable String id) {
         return service.detail(parser.id(id));
     }

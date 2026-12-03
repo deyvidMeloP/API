@@ -55,7 +55,7 @@ public final class CatalogDtos {
     public record NumericRange(@JsonInclude(JsonInclude.Include.NON_NULL) String min, @JsonInclude(JsonInclude.Include.NON_NULL) String max) {
     }
 
-    public record Search(Integer categoryId, boolean includeDescendants, List<Integer> manufacturerIds, Map<Integer, List<Integer>> enumSelections, Map<Integer, NumericRange> numericRanges, @JsonInclude(JsonInclude.Include.NON_NULL) String minPrice, @JsonInclude(JsonInclude.Include.NON_NULL) String maxPrice, @JsonInclude(JsonInclude.Include.NON_NULL) String availability, String sort, int page, int size) {
+    public record Search(Integer categoryId, boolean includeDescendants, List<Integer> manufacturerIds, Map<Integer, List<Integer>> enumSelections, Map<Integer, NumericRange> numericRanges, @JsonInclude(JsonInclude.Include.NON_NULL) String minPrice, @JsonInclude(JsonInclude.Include.NON_NULL) String maxPrice, @JsonInclude(JsonInclude.Include.NON_NULL) String availability, String sort, int page, int size, @JsonInclude(JsonInclude.Include.NON_NULL) String q) {
     }
 
     public record PriceBounds(String minimum, String maximum) {

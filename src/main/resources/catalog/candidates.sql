@@ -1,7 +1,7 @@
 WITH base AS MATERIALIZED (
- SELECT p.id,p.manufacturer_id,p.advertised_price,p.visits FROM catalog.product p
+ SELECT p.id,p.manufacturer_id,$candidatePrice AS advertised_price,p.visits,$searchName AS search_name FROM catalog.product p
  JOIN catalog.product_category principal ON principal.product_id=p.id AND principal.is_primary
- WHERE p.published AND principal.category_id=ANY(CAST(:visibleCategories AS integer[]))
+ WHERE p.published AND $textPredicate AND principal.category_id=ANY(CAST(:visibleCategories AS integer[]))
  AND (CAST(:category AS integer) IS NULL OR p.id IN (
  SELECT pc.product_id FROM catalog.product_category pc
  WHERE pc.category_id=ANY(CAST(:scopeCategories AS integer[]))))
@@ -24,7 +24,7 @@ matched AS MATERIALIZED (
 ),
 match_groups AS MATERIALIZED (SELECT product_id,array_agg(attribute_id) AS attributes FROM matched GROUP BY product_id),
 candidates AS MATERIALIZED (
- SELECT b.*,ARRAY(SELECT attribute_id FROM selected_attributes
+ SELECT b.*,$textScore AS text_rank,ARRAY(SELECT attribute_id FROM selected_attributes
  WHERE NOT(attribute_id=ANY(coalesce(m.attributes,ARRAY[]::integer[])))) AS missing_attributes,
  coalesce((CAST(:minPrice AS numeric) IS NULL OR b.advertised_price>=:minPrice)
  AND (CAST(:maxPrice AS numeric) IS NULL OR b.advertised_price<=:maxPrice),false) AS price_matches,

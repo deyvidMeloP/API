@@ -12,7 +12,7 @@ import static com.Kabum.catalog.api.CatalogRequestException.invalid;
 public class CatalogFilterParser {
     private static final Set<String> PARAMETERS = Set.of("categoryId", "includeDescendants",
         "manufacturerId", "facets", "ranges", "minPrice", "maxPrice", "availability",
-        "sort", "page", "size", "includeFacets");
+        "sort", "page", "size", "includeFacets", "q");
     private final ObjectMapper mapper;
 
     public CatalogFilterParser(ObjectMapper mapper) {
@@ -21,7 +21,7 @@ public class CatalogFilterParser {
     }
 
     public Search parse(MultiValueMap<String, String> parameters) {
-        validateParameters(parameters);
+        validateParameters(parameters, PARAMETERS);
         Integer category = parameters.containsKey("categoryId") ? id(parameters.getFirst("categoryId")) : null;
         boolean descendants = bool(parameters, "includeDescendants", true);
         bool(parameters, "includeFacets", false);
@@ -40,16 +40,27 @@ public class CatalogFilterParser {
         if (availability != null && !Set.of("in-stock", "out-of-stock", "unknown").contains(availability)) {
             throw invalid("Disponibilidade inválida");
         }
+        String q = CatalogSearchText.normalize(parameters.getFirst("q"));
         String sort = parameters.getFirst("sort");
-        if (sort == null) sort = "id";
-        if (!Set.of("id", "price_asc", "price_desc", "visits_desc").contains(sort)) throw invalid("Ordenação inválida");
+        if (sort == null) sort = q == null ? "id" : "relevance";
+        if (!Set.of("id", "price_asc", "price_desc", "visits_desc", "relevance").contains(sort) || sort.equals("relevance") && q == null) throw invalid("Ordenação inválida");
         return new Search(category, descendants, List.copyOf(manufacturers), enums, ranges, min, max,
             availability, sort, integer(parameters.getFirst("page"), 0, 0, Integer.MAX_VALUE),
-            integer(parameters.getFirst("size"), 24, 1, 100));
+            integer(parameters.getFirst("size"), 24, 1, 100), q);
     }
 
-    private void validateParameters(MultiValueMap<String, String> parameters) {
-        if (!PARAMETERS.containsAll(parameters.keySet())) throw invalid("Parâmetro de filtro desconhecido");
+    public Search suggestions(MultiValueMap<String, String> parameters) {
+        validateParameters(parameters, Set.of("q", "limit"));
+        String q = CatalogSearchText.normalize(parameters.getFirst("q"));
+        if (q == null || q.codePointCount(0, q.length()) < 2) throw invalid("Sugestões exigem pelo menos dois caracteres");
+        MultiValueMap<String, String> search = new org.springframework.util.LinkedMultiValueMap<>();
+        search.set("q", q);
+        search.set("size", String.valueOf(integer(parameters.getFirst("limit"), 6, 1, 8)));
+        return parse(search);
+    }
+
+    private void validateParameters(MultiValueMap<String, String> parameters, Set<String> allowed) {
+        if (!allowed.containsAll(parameters.keySet())) throw invalid("Parâmetro de filtro desconhecido");
         if (parameters.values().stream().flatMap(Collection::stream).mapToInt(String::length).sum() > 16384) {
             throw invalid("Filtros excedem o tamanho permitido");
         }

@@ -89,20 +89,26 @@ public class CatalogQueryRepository {
                 .addValue("limit", filter.size())
                 .addValue("offset", (long) filter.page() * filter.size());
         String order = switch (filter.sort()) {
-            case "price_asc" -> "c.advertised_price ASC NULLS LAST,c.id";
-            case "price_desc" -> "c.advertised_price DESC NULLS LAST,c.id";
-            case "visits_desc" -> "coalesce(c.visits,0) DESC,c.id";
-            default -> "c.id";
+            case "price_asc" -> "filtered.advertised_price ASC NULLS LAST,filtered.id";
+            case "price_desc" -> "filtered.advertised_price DESC NULLS LAST,filtered.id";
+            case "relevance" -> "filtered.text_rank,filtered.id";
+            case "visits_desc" -> "coalesce(filtered.visits,0) DESC,filtered.id";
+            default -> "filtered.id";
         }
         ;
-        return jdbc.query(candidates + cardSelect("catalog.product") + " JOIN candidates filtered ON filtered.id=c.id WHERE cardinality(filtered.missing_attributes)=0 AND filtered.price_matches AND filtered.manufacturer_matches ORDER BY " + order + " LIMIT :limit OFFSET :offset", p, (rs, n) -> card(rs));
+        boolean needsPrice = filter.minPrice() != null || filter.maxPrice() != null || filter.sort().startsWith("price_");
+        String selection = ", selected_page AS MATERIALIZED (SELECT filtered.id,filtered.text_rank,filtered.advertised_price,filtered.visits FROM candidates filtered"
+            + " WHERE cardinality(filtered.missing_attributes)=0 AND filtered.price_matches AND filtered.manufacturer_matches"
+            + " ORDER BY " + order + " LIMIT :limit OFFSET :offset) ";
+        return jdbc.query(candidates(filter, filter.sort().equals("relevance"), needsPrice) + selection + cardSelect("catalog.product")
+            + " JOIN selected_page filtered ON filtered.id=c.id ORDER BY " + order, p, (rs, n) -> card(rs));
     }
 
     public Aggregate aggregate(Search filter, List<Definition> definitions, boolean includeFacets) {
         MapSqlParameterSource p = parameters(filter)
                 .addValue("includeFacets", includeFacets)
-                .addValue("facetIds", array(includeFacets ? definitions.stream().map(Definition::id).toList() : List.of()));
-        List<FacetStat> rows = jdbc.query(candidates + facetSql, p, (rs, n) -> new FacetStat(rs.getString("kind"), rs.getInt("attribute_id"), rs.getInt("option_id"), rs.getString("label"), rs.getLong("count"), decimal(rs, "minimum"), decimal(rs, "maximum")));
+                .addValue("facetIds", (includeFacets ? definitions.stream().map(Definition::id).toList() : List.<Integer>of()).toArray(Integer[]::new), Types.ARRAY);
+        List<FacetStat> rows = jdbc.query(candidates(filter, false, true) + facetSql, p, (rs, n) -> new FacetStat(rs.getString("kind"), rs.getInt("attribute_id"), rs.getInt("option_id"), rs.getString("label"), rs.getLong("count"), decimal(rs, "minimum"), decimal(rs, "maximum")));
         FacetStat summary = rows.stream().filter(row -> row.kind().equals("summary")).findFirst().orElseThrow();
         FacetStat price = rows.stream().filter(row -> row.kind().equals("price")).findFirst().orElseThrow();
         return new Aggregate(summary.count(), new PriceBounds(price.minimum(), price.maximum()),
@@ -175,6 +181,9 @@ public class CatalogQueryRepository {
                 Map<String, BigDecimal> bounds = new TreeMap<>(); if (v.min() != null) bounds.put("min", new BigDecimal(v.min())); if (v.max() != null) bounds.put("max", new BigDecimal(v.max())); ranges.put(id, bounds);
             });
             MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("searchQuery", f.q(), Types.VARCHAR)
+                .addValue("searchWhole", f.q() == null ? null : "%" + escape(f.q()) + "%", Types.VARCHAR)
+                .addValue("searchPrefix", f.q() == null ? null : escape(f.q()) + "%", Types.VARCHAR)
                 .addValue("category", f.categoryId(), Types.INTEGER)
                 .addValue("descendants", f.includeDescendants())
                 .addValue("enums", mapper.writeValueAsString(f.enumSelections()))
@@ -182,22 +191,56 @@ public class CatalogQueryRepository {
                 .addValue("minPrice", f.minPrice() == null ? null : new BigDecimal(f.minPrice()), Types.NUMERIC)
                 .addValue("maxPrice", f.maxPrice() == null ? null : new BigDecimal(f.maxPrice()), Types.NUMERIC)
                 .addValue("availability", f.availability(), Types.VARCHAR)
-                .addValue("manufacturers", f.manufacturerIds().isEmpty() ? null : array(f.manufacturerIds()), Types.VARCHAR);
-            String[] scope = jdbc.queryForObject("""
-                SELECT coalesce(array_agg(id) FILTER(WHERE visible),ARRAY[]::integer[])::text AS visible,
+                .addValue("manufacturers", f.manufacturerIds().isEmpty() ? null : f.manufacturerIds().toArray(Integer[]::new), Types.ARRAY);
+            if (f.q() != null) {
+                String[] terms = f.q().split(" ");
+                for (int i = 0; i < terms.length; i++) parameters.addValue("search" + i, "%" + escape(terms[i]) + "%");
+            }
+            Integer[][] scope = jdbc.queryForObject("""
+                SELECT coalesce(array_agg(id) FILTER(WHERE visible),ARRAY[]::integer[]) AS visible,
                     coalesce(array_agg(id) FILTER(WHERE visible AND (id=:category
-                        OR :descendants AND :category=ANY(path))),ARRAY[]::integer[])::text AS scope
+                        OR :descendants AND :category=ANY(path))),ARRAY[]::integer[]) AS scope
                 FROM catalog.category_path
-                """, parameters, (rs, row) -> new String[]{rs.getString("visible"), rs.getString("scope")});
+                """, parameters, (rs, row) -> new Integer[][]{(Integer[]) rs.getArray("visible").getArray(), (Integer[]) rs.getArray("scope").getArray()});
             return parameters
-                .addValue("visibleCategories", scope[0], Types.VARCHAR)
+                .addValue("visibleCategories", scope[0], Types.ARRAY)
 
-                .addValue("scopeCategories", scope[1], Types.VARCHAR);
+                .addValue("scopeCategories", scope[1], Types.ARRAY);
 
         }
         catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalArgumentException("Filtros não serializáveis", e);
         }
+    }
+
+    private String candidates(Search filter, boolean ranked, boolean prices) {
+        String template = candidates.replace("$candidatePrice", prices ? "p.advertised_price" : "NULL::numeric");
+        if (filter.q() == null) return template.replace("$textPredicate", "TRUE").replace("$textScore", "0").replace("$searchName", "NULL::text");
+        List<String> matches = new ArrayList<>(), names = new ArrayList<>(), productTerms = new ArrayList<>(), makerTerms = new ArrayList<>();
+        for (int i = 0; i < filter.q().split(" ").length; i++) {
+            String pattern = "catalog.search_normalize(:search" + i + ") ESCAPE '!'";
+            names.add("b.search_name LIKE " + pattern);
+            String productTerm = "catalog.search_normalize(search_product.name_product) LIKE " + pattern;
+            String makerTerm = "catalog.search_normalize(m.name) LIKE " + pattern;
+            productTerms.add(productTerm);
+            makerTerms.add(makerTerm);
+            matches.add("(" + productTerm + " OR " + makerTerm + ")");
+        }
+        String rank = "CASE WHEN b.search_name=catalog.search_normalize(:searchQuery) THEN 0"
+            + " WHEN b.search_name LIKE catalog.search_normalize(:searchPrefix) ESCAPE '!' THEN 1"
+            + " WHEN b.search_name LIKE catalog.search_normalize(:searchWhole) ESCAPE '!' THEN 2"
+            + " WHEN " + String.join(" AND ", names) + " THEN 3 ELSE 4 END";
+        String predicate = "p.id IN (SELECT search_product.id_product FROM public.product search_product WHERE "
+            + String.join(" AND ", productTerms) + " UNION SELECT pm.id FROM catalog.product_metadata pm"
+            + " JOIN public.product search_product ON search_product.id_product=pm.id"
+            + " JOIN catalog.manufacturer m ON m.id=pm.manufacturer_id WHERE pm.published AND ("
+            + String.join(" OR ", makerTerms) + ") AND " + String.join(" AND ", matches) + ")";
+        return template.replace("$textPredicate", predicate).replace("$textScore", ranked ? rank : "0")
+            .replace("$searchName", ranked ? "catalog.search_normalize(p.name)" : "NULL::text");
+    }
+
+    private String escape(String value) {
+        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private String array(List<Integer> ids) {
