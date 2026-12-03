@@ -118,3 +118,7 @@ Gradle test continua sem banco e exclui @Tag("postgres"). catalogTest seleciona 
 CatalogPostgresTests inicia Spring completo, valida destino 5434 antes das asserções e usa HTTP/repositories/JPA reais. As escritas são limitadas a fixtures; transações de integridade sofrem rollback, e alterações comerciais/visitas próprias são restauradas em finally. O proprietário separado só é fornecido ao teste, nunca ao servidor runtime.
 
 Logs, planos, hashes e números efetivamente executados pertencem ao relatório externo desta tarefa. Não considerar contagens históricas como nova execução. Não houve substituição do Angular, deploy ou acesso ao Neon.
+
+## Busca textual
+
+Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões limitadas, facetas por contexto e expansão SQL explícita.

@@ -42,3 +42,7 @@ Migração monetária para NUMERIC/BigDecimal; regras Prime/cartão e frete; obr
 legacy-audit.sql preserva group_map, brand_option_map e audit_legacy do protótipo. Detecta caminhos inválidos, ciclos/órfãos, duplicações, conflito maker/Marca, fabricante sem alias, escopo incompatível e escalares inválidos nas fixtures. Executar como proprietário apenas no banco experimental. Não corrige os registros nem substitui o inventário autorizado de um destino real. As duas tabelas auxiliares são de migração, sem entidades ou exposição na API pública.
 
 Política aprovada em 29/11/2026: cálculo decimal para o preço principal à vista. O Angular futuro exibirá advertisedPrice da API, sem recalcular o desconto. Preservar duas casas e a mesma regra na exibição, filtragem e ordenação; 149.95 com 10% resulta em 134.96. A migração física de Double para NUMERIC/BigDecimal permanece uma etapa separada.
+
+## Expansão de busca experimental
+
+05-text-search.sql acrescenta a função normalizadora usada por q; 06-text-search-indexes.sql oferece GIN opcional após revisão de pg_trgm. Não são executados automaticamente. Ver BUSCA-CATALOGO.md; produção continua sem autorização.
