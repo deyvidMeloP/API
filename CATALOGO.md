@@ -122,3 +122,7 @@ Logs, planos, hashes e números efetivamente executados pertencem ao relatório 
 ## Busca textual
 
 Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões por faixas, página/agregações compartilhadas e facetas disjuntivas. O backend otimizado exige a expansão explícita 07-search-storage.sql após a função de 05, com rollback separado; não aplicar automaticamente em bancos existentes.
+
+## Detalhe ampliado
+
+Ver [DETALHES-CATALOGO.md](DETALHES-CATALOGO.md). A proposta atual acrescenta descrição textual opcional por meio da expansão manual 09. O backend com catálogo habilitado exige essa coluna; não existe inicialização automática. A validação desta tarefa aplica e reverte 09 temporariamente, preservando 05/07/08.

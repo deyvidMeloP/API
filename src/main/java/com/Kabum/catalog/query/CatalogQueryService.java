@@ -88,7 +88,7 @@ import static com.Kabum.catalog.api.CatalogRequestException.*;
         ProductCard product = repository.product(id).orElseThrow(CatalogRequestException::missing);
         List<ProductImage> images = repository.images(id);
         if (images.isEmpty() && product.imageUrl() != null && !product.imageUrl().isBlank()) images = List.of(new ProductImage(null, product.imageUrl(), 0, "PRIMARY"));
-        return new ProductDetail(product, images, repository.classifications(id), repository.attributes(id));
+        return new ProductDetail(product, images, repository.classifications(id), repository.attributes(id), repository.description(id));
     }
 
     public List<ProductCard> related(int id, int limit) {

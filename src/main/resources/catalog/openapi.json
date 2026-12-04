@@ -1374,13 +1374,20 @@
             "items": {
               "$ref": "#/components/schemas/ProductAttribute"
             }
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20000,
+            "description": "Descrição textual opcional, independente das especificações; nunca HTML."
           }
         },
         "required": [
           "product",
           "images",
           "categories",
-          "attributes"
+          "attributes",
+          "description"
         ],
         "additionalProperties": false
       },

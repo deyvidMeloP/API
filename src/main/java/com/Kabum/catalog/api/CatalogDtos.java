@@ -38,7 +38,7 @@ public final class CatalogDtos {
     public record TextAttribute(int attributeId, String code, String name, String type, String value) implements ProductAttribute {
     }
 
-    public record ProductDetail(ProductCard product, List<ProductImage> images, List<CategorySummary> categories, List<ProductAttribute> attributes) {
+    public record ProductDetail(ProductCard product, List<ProductImage> images, List<CategorySummary> categories, List<ProductAttribute> attributes, String description) {
     }
     public sealed interface Facet permits ManufacturerFacet, EnumFacet, NumberFacet {
     }

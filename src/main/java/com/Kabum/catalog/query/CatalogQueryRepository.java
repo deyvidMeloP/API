@@ -187,6 +187,10 @@ public class CatalogQueryRepository {
         return jdbc.query(cardSelect("catalog.product") + " JOIN catalog.related_products(:id,:limit) related ON related.product_id=c.id ORDER BY coalesce(c.visits,0) DESC,c.id", Map.of("id", id, "limit", limit), (rs, n) -> card(rs));
     }
 
+    public String description(int id) {
+        return jdbc.queryForObject("SELECT description FROM catalog.product_metadata WHERE id=:id", Map.of("id", id), String.class);
+    }
+
     public List<ProductImage> images(int id) {
         return jdbc.query("SELECT * FROM catalog.product_image WHERE product_id=:id ORDER BY display_order,id", Map.of("id", id), (rs, n) -> new ProductImage(rs.getInt("id"), rs.getString("url"), rs.getInt("display_order"), "COLLECTION"));
     }
