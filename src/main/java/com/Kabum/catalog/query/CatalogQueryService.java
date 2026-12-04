@@ -35,13 +35,14 @@ import static com.Kabum.catalog.api.CatalogRequestException.*;
 
     public Page search(Search filter, boolean includeFacets) {
         List<CatalogQueryRepository.Definition> definitions = validate(filter);
-        var aggregate = repository.aggregate(filter, definitions, includeFacets);
+        var result = repository.search(filter, definitions, includeFacets);
+        var aggregate = result.aggregate();
         long total = aggregate.total();
-        return new Page(repository.page(filter), filter.page(), filter.size(), total, (int)((total + filter.size() - 1) / filter.size()), filter.sort(), "ADVERTISED_CASH", aggregate.bounds(), filter, includeFacets ? buildFacets(filter, definitions, aggregate.stats()) : null);
+        return new Page(result.products(), filter.page(), filter.size(), total, (int)((total + filter.size() - 1) / filter.size()), filter.sort(), "ADVERTISED_CASH", aggregate.bounds(), filter, includeFacets ? buildFacets(filter, definitions, aggregate.stats()) : null);
     }
 
     public List<ProductCard> suggestions(Search filter) {
-        return repository.page(filter);
+        return repository.suggestions(filter);
     }
 
     public FacetResponse facets(Search filter) {

@@ -30,5 +30,3 @@ UNION ALL
 UNION ALL SELECT 'summary',0,0,NULL,count(*),NULL,NULL,0 FROM candidates WHERE cardinality(missing_attributes)=0 AND price_matches AND manufacturer_matches
 UNION ALL SELECT 'price',0,0,NULL,0,min(advertised_price),max(advertised_price),0 FROM candidates WHERE cardinality(missing_attributes)=0 AND manufacturer_matches
 )
-SELECT kind,attribute_id,option_id,label,count,minimum,maximum FROM facet_rows
-ORDER BY attribute_id,option_order,option_id,kind

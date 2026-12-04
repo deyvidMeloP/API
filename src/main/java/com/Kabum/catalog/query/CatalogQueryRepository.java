@@ -26,6 +26,7 @@ public class CatalogQueryRepository {
     private final ObjectMapper mapper;
     private final String candidates;
     private final String facetSql;
+    private final String attributeSql;
 
     public CatalogQueryRepository(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper) {
         this.jdbc = jdbc;
@@ -33,6 +34,7 @@ public class CatalogQueryRepository {
         try {
             candidates = new ClassPathResource("catalog/candidates.sql").getContentAsString(StandardCharsets.UTF_8);
             facetSql = new ClassPathResource("catalog/facets.sql").getContentAsString(StandardCharsets.UTF_8);
+            attributeSql = new ClassPathResource("catalog/selected-attributes.sql").getContentAsString(StandardCharsets.UTF_8);
         }
         catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -83,36 +85,97 @@ public class CatalogQueryRepository {
             Map.of("ids", array(ids)), Integer.class) == ids.size();
     }
 
+    public record SearchResult(List<ProductCard> products, Aggregate aggregate) {}
+
+    public SearchResult search(Search filter, List<Definition> definitions, boolean includeFacets) {
+        CatalogSearchQuery query = prepare(filter, definitions, includeFacets);
+        String pageRows = "SELECT 'page',-1,filtered.id,NULL,0,NULL,NULL,row_number() OVER(ORDER BY " + order(filter) + ") FROM selected_page filtered";
+        String sql = candidates(query, filter) + selection(query, filter) + facetSql + facetRows(pageRows);
+        List<FacetStat> rows = jdbc.query(sql, query.parameters(), (rs, n) -> facet(rs));
+        List<Integer> ids = rows.stream().filter(row -> row.kind().equals("page")).map(FacetStat::optionId).toList();
+        return new SearchResult(hydrate(ids), aggregate(rows));
+    }
+
     public List<ProductCard> page(Search filter) {
-        MapSqlParameterSource p = parameters(filter);
-        p
-                .addValue("limit", filter.size())
-                .addValue("offset", (long) filter.page() * filter.size());
-        String order = switch (filter.sort()) {
-            case "price_asc" -> "filtered.advertised_price ASC NULLS LAST,filtered.id";
-            case "price_desc" -> "filtered.advertised_price DESC NULLS LAST,filtered.id";
-            case "relevance" -> "filtered.text_rank,filtered.id";
-            case "visits_desc" -> "coalesce(filtered.visits,0) DESC,filtered.id";
-            default -> "filtered.id";
+        CatalogSearchQuery query = prepare(filter, List.of(), false);
+        List<Integer> ids = jdbc.query(candidates(query, filter) + selection(query, filter)
+            + " SELECT filtered.id FROM selected_page filtered ORDER BY " + order(filter), query.parameters(), (rs, n) -> rs.getInt("id"));
+        return hydrate(ids);
+    }
+
+    public List<ProductCard> suggestions(Search filter) {
+        CatalogSearchQuery query = prepare(filter, List.of(), false);
+        List<Integer> ids = new ArrayList<>();
+        for (int rank = 0; rank < 5 && ids.size() < filter.size(); rank++) {
+            if (!query.possibleBucket(rank)) continue;
+            query.parameters().addValue("remaining", filter.size() - ids.size());
+            ids.addAll(jdbc.query("SELECT p.id_product" + query.from() + " WHERE " + query.eligibility()
+                + " AND (" + query.bucket(rank) + ") ORDER BY p.id_product LIMIT :remaining",
+                query.parameters(), (rs, n) -> rs.getInt("id_product")));
         }
-        ;
-        boolean needsPrice = filter.minPrice() != null || filter.maxPrice() != null || filter.sort().startsWith("price_");
-        String selection = ", selected_page AS MATERIALIZED (SELECT filtered.id,filtered.text_rank,filtered.advertised_price,filtered.visits FROM candidates filtered"
-            + " WHERE cardinality(filtered.missing_attributes)=0 AND filtered.price_matches AND filtered.manufacturer_matches"
-            + " ORDER BY " + order + " LIMIT :limit OFFSET :offset) ";
-        return jdbc.query(candidates(filter, filter.sort().equals("relevance"), needsPrice) + selection + cardSelect("catalog.product")
-            + " JOIN selected_page filtered ON filtered.id=c.id ORDER BY " + order, p, (rs, n) -> card(rs));
+        return hydrate(ids);
     }
 
     public Aggregate aggregate(Search filter, List<Definition> definitions, boolean includeFacets) {
-        MapSqlParameterSource p = parameters(filter)
-                .addValue("includeFacets", includeFacets)
-                .addValue("facetIds", (includeFacets ? definitions.stream().map(Definition::id).toList() : List.<Integer>of()).toArray(Integer[]::new), Types.ARRAY);
-        List<FacetStat> rows = jdbc.query(candidates(filter, false, true) + facetSql, p, (rs, n) -> new FacetStat(rs.getString("kind"), rs.getInt("attribute_id"), rs.getInt("option_id"), rs.getString("label"), rs.getLong("count"), decimal(rs, "minimum"), decimal(rs, "maximum")));
+        CatalogSearchQuery query = prepare(filter, definitions, includeFacets);
+        return aggregate(jdbc.query(candidates(query, filter) + facetSql + facetRows(null), query.parameters(), (rs, n) -> facet(rs)));
+    }
+
+    private String facetRows(String pageRows) {
+        return " SELECT kind,attribute_id,option_id,label,count,minimum,maximum FROM (SELECT * FROM facet_rows"
+            + (pageRows == null ? "" : " UNION ALL " + pageRows)
+            + ") result ORDER BY attribute_id,option_order,option_id,kind";
+    }
+
+    private Aggregate aggregate(List<FacetStat> rows) {
         FacetStat summary = rows.stream().filter(row -> row.kind().equals("summary")).findFirst().orElseThrow();
         FacetStat price = rows.stream().filter(row -> row.kind().equals("price")).findFirst().orElseThrow();
         return new Aggregate(summary.count(), new PriceBounds(price.minimum(), price.maximum()),
-            rows.stream().filter(row -> !Set.of("summary", "price").contains(row.kind())).toList());
+            rows.stream().filter(row -> !Set.of("summary", "price", "page").contains(row.kind())).toList());
+    }
+
+    private FacetStat facet(ResultSet rs) throws SQLException {
+        return new FacetStat(rs.getString("kind"), rs.getInt("attribute_id"), rs.getInt("option_id"), rs.getString("label"), rs.getLong("count"), decimal(rs, "minimum"), decimal(rs, "maximum"));
+    }
+
+    private CatalogSearchQuery prepare(Search filter, List<Definition> definitions, boolean includeFacets) {
+        CatalogSearchQuery query = new CatalogSearchQuery(filter, jdbc, mapper);
+        query.parameters().addValue("includeFacets", includeFacets)
+            .addValue("facetIds", (includeFacets ? definitions.stream().map(Definition::id).toList() : List.<Integer>of()).toArray(Integer[]::new), Types.ARRAY);
+        return query;
+    }
+
+    private String candidates(CatalogSearchQuery query, Search filter) {
+        boolean attributes = !filter.enumSelections().isEmpty() || !filter.numericRanges().isEmpty();
+        return candidates.replace("$from", query.from()).replace("$eligibility", query.eligibility())
+            .replace("$textPredicate", query.textPredicate())
+            .replace("$searchName", filter.sort().equals("relevance") ? "p.search_name" : "NULL::text")
+            .replace("$availability", filter.availability() == null ? "" : "AND (:availability='in-stock' AND p.stock_quantity>0 OR :availability='out-of-stock' AND p.stock_quantity=0 OR :availability='unknown' AND p.stock_quantity IS NULL)")
+            .replace("$attributeCtes", attributes ? attributeSql : "")
+            .replace("$attributeJoin", attributes ? "LEFT JOIN match_groups m ON m.product_id=b.id" : "")
+            .replace("$missingAttributes", attributes ? "ARRAY(SELECT attribute_id FROM selected_attributes WHERE NOT(attribute_id=ANY(coalesce(m.attributes,ARRAY[]::integer[]))))" : "ARRAY[]::integer[]");
+    }
+
+    private String selection(CatalogSearchQuery query, Search filter) {
+        return ", selected_page AS MATERIALIZED (SELECT filtered.*, " + query.rank("filtered")
+            + " AS text_rank FROM candidates filtered WHERE cardinality(filtered.missing_attributes)=0 AND filtered.price_matches AND filtered.manufacturer_matches ORDER BY "
+            + order(filter) + " LIMIT :limit OFFSET :offset) ";
+    }
+
+    private String order(Search filter) {
+        return switch (filter.sort()) {
+            case "price_asc" -> "filtered.advertised_price ASC NULLS LAST,filtered.id";
+            case "price_desc" -> "filtered.advertised_price DESC NULLS LAST,filtered.id";
+            case "relevance" -> "text_rank,filtered.id";
+            case "visits_desc" -> "coalesce(filtered.visits,0) DESC,filtered.id";
+            default -> "filtered.id";
+        };
+    }
+
+    private List<ProductCard> hydrate(List<Integer> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.query(cardSelect("catalog.product") + " WHERE c.id=ANY(CAST(:pageIds AS integer[])) ORDER BY array_position(CAST(:pageIds AS integer[]),c.id)",
+            new MapSqlParameterSource().addValue("pageIds", ids.toArray(Integer[]::new), Types.ARRAY), (rs, n) -> card(rs));
     }
 
     public Optional<ProductCard> product(int id) {
@@ -172,75 +235,6 @@ public class CatalogQueryRepository {
         String value = rs.getString(column);
         if (value == null || Set.of("NaN", "Infinity", "-Infinity").contains(value)) return null;
         return new BigDecimal(value).toPlainString();
-    }
-
-    private MapSqlParameterSource parameters(Search f) {
-        try {
-            Map<Integer, Map<String, BigDecimal>> ranges = new TreeMap<>();
-            f.numericRanges().forEach((id, v) -> {
-                Map<String, BigDecimal> bounds = new TreeMap<>(); if (v.min() != null) bounds.put("min", new BigDecimal(v.min())); if (v.max() != null) bounds.put("max", new BigDecimal(v.max())); ranges.put(id, bounds);
-            });
-            MapSqlParameterSource parameters = new MapSqlParameterSource()
-                .addValue("searchQuery", f.q(), Types.VARCHAR)
-                .addValue("searchWhole", f.q() == null ? null : "%" + escape(f.q()) + "%", Types.VARCHAR)
-                .addValue("searchPrefix", f.q() == null ? null : escape(f.q()) + "%", Types.VARCHAR)
-                .addValue("category", f.categoryId(), Types.INTEGER)
-                .addValue("descendants", f.includeDescendants())
-                .addValue("enums", mapper.writeValueAsString(f.enumSelections()))
-                .addValue("ranges", mapper.writeValueAsString(ranges))
-                .addValue("minPrice", f.minPrice() == null ? null : new BigDecimal(f.minPrice()), Types.NUMERIC)
-                .addValue("maxPrice", f.maxPrice() == null ? null : new BigDecimal(f.maxPrice()), Types.NUMERIC)
-                .addValue("availability", f.availability(), Types.VARCHAR)
-                .addValue("manufacturers", f.manufacturerIds().isEmpty() ? null : f.manufacturerIds().toArray(Integer[]::new), Types.ARRAY);
-            if (f.q() != null) {
-                String[] terms = f.q().split(" ");
-                for (int i = 0; i < terms.length; i++) parameters.addValue("search" + i, "%" + escape(terms[i]) + "%");
-            }
-            Integer[][] scope = jdbc.queryForObject("""
-                SELECT coalesce(array_agg(id) FILTER(WHERE visible),ARRAY[]::integer[]) AS visible,
-                    coalesce(array_agg(id) FILTER(WHERE visible AND (id=:category
-                        OR :descendants AND :category=ANY(path))),ARRAY[]::integer[]) AS scope
-                FROM catalog.category_path
-                """, parameters, (rs, row) -> new Integer[][]{(Integer[]) rs.getArray("visible").getArray(), (Integer[]) rs.getArray("scope").getArray()});
-            return parameters
-                .addValue("visibleCategories", scope[0], Types.ARRAY)
-
-                .addValue("scopeCategories", scope[1], Types.ARRAY);
-
-        }
-        catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-            throw new IllegalArgumentException("Filtros não serializáveis", e);
-        }
-    }
-
-    private String candidates(Search filter, boolean ranked, boolean prices) {
-        String template = candidates.replace("$candidatePrice", prices ? "p.advertised_price" : "NULL::numeric");
-        if (filter.q() == null) return template.replace("$textPredicate", "TRUE").replace("$textScore", "0").replace("$searchName", "NULL::text");
-        List<String> matches = new ArrayList<>(), names = new ArrayList<>(), productTerms = new ArrayList<>(), makerTerms = new ArrayList<>();
-        for (int i = 0; i < filter.q().split(" ").length; i++) {
-            String pattern = "catalog.search_normalize(:search" + i + ") ESCAPE '!'";
-            names.add("b.search_name LIKE " + pattern);
-            String productTerm = "catalog.search_normalize(search_product.name_product) LIKE " + pattern;
-            String makerTerm = "catalog.search_normalize(m.name) LIKE " + pattern;
-            productTerms.add(productTerm);
-            makerTerms.add(makerTerm);
-            matches.add("(" + productTerm + " OR " + makerTerm + ")");
-        }
-        String rank = "CASE WHEN b.search_name=catalog.search_normalize(:searchQuery) THEN 0"
-            + " WHEN b.search_name LIKE catalog.search_normalize(:searchPrefix) ESCAPE '!' THEN 1"
-            + " WHEN b.search_name LIKE catalog.search_normalize(:searchWhole) ESCAPE '!' THEN 2"
-            + " WHEN " + String.join(" AND ", names) + " THEN 3 ELSE 4 END";
-        String predicate = "p.id IN (SELECT search_product.id_product FROM public.product search_product WHERE "
-            + String.join(" AND ", productTerms) + " UNION SELECT pm.id FROM catalog.product_metadata pm"
-            + " JOIN public.product search_product ON search_product.id_product=pm.id"
-            + " JOIN catalog.manufacturer m ON m.id=pm.manufacturer_id WHERE pm.published AND ("
-            + String.join(" OR ", makerTerms) + ") AND " + String.join(" AND ", matches) + ")";
-        return template.replace("$textPredicate", predicate).replace("$textScore", ranked ? rank : "0")
-            .replace("$searchName", ranked ? "catalog.search_normalize(p.name)" : "NULL::text");
-    }
-
-    private String escape(String value) {
-        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private String array(List<Integer> ids) {
