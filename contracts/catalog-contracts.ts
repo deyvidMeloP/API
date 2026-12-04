@@ -15,3 +15,4 @@ export interface FilterState { q?: string; categoryId: number | null; includeDes
 export interface ProductPage { content: ProductCard[]; page: number; size: number; totalElements: number; totalPages: number; sort: FilterState['sort']; priceBasis: 'ADVERTISED_CASH'; priceBounds: { minimum: Decimal | null; maximum: Decimal | null }; appliedFilters: FilterState; facets?: Facet[] | null; }
 export interface FacetResponse { categoryId: number; totalElements: number; priceBasis: 'ADVERTISED_CASH'; countsMode: 'DISJUNCTIVE'; facets: Facet[]; }
 export interface ApiProblem { type: string; title: string; status: number; detail: string; instance: string; errors?: { field: string; code: string; message: string }[]; }
+export interface Showcase { key: string; title: string; selection: 'editorial' | 'visits_desc'; categoryId: number | null; limit: number; products: ProductCard[]; }

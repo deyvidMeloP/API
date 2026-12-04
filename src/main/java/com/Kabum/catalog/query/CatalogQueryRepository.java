@@ -172,7 +172,7 @@ public class CatalogQueryRepository {
         };
     }
 
-    private List<ProductCard> hydrate(List<Integer> ids) {
+    public List<ProductCard> hydrate(List<Integer> ids) {
         if (ids.isEmpty()) return List.of();
         return jdbc.query(cardSelect("catalog.product") + " WHERE c.id=ANY(CAST(:pageIds AS integer[])) ORDER BY array_position(CAST(:pageIds AS integer[]),c.id)",
             new MapSqlParameterSource().addValue("pageIds", ids.toArray(Integer[]::new), Types.ARRAY), (rs, n) -> card(rs));
