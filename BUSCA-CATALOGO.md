@@ -2,7 +2,7 @@
 
 ## Contrato e significado
 
-GET /api/catalog/products aceita q; GET /api/catalog/products/suggestions aceita somente q e limit (padrão 6, de 1 a 8) e retorna ProductCard[]. A segunda leitura reutiliza candidatos, elegibilidade e relevância do repositório, mas não calcula totais, limites de preço ou facetas. includeFacets=false na página ainda calcula total e limites, por isso não é o contrato de autocomplete.
+GET /api/catalog/products aceita q; GET /api/catalog/products/suggestions aceita somente q e limit (padrão 6, de 1 a 8) e retorna ProductCard[]. As sugestões compartilham elegibilidade, correspondência e faixas de relevância, mas usam consultas próprias de IDs; não passam pelas agregações ou classificações de atributos. includeFacets=false na página ainda calcula total e limites, por isso não é o contrato de autocomplete.
 
 O texto é normalizado em NFKC, aparado e tem espaços consecutivos reduzidos. A apresentação conserva caixa e acentos. Limites: 512 unidades UTF-16 antes da normalização, 120 pontos Unicode depois e oito termos separados por espaço. Controles, formatação invisível e surrogates isolados são recusados; espaços normais/tabulações/quebras são normalizados. Vazio equivale a ausência; sugestões exigem dois pontos Unicode. Parâmetros escalares repetidos e desconhecidos continuam recusados.
 
@@ -18,9 +18,27 @@ O texto restringe base antes de qualquer agregação e nunca é removido pelas c
 
 LIKE/ILIKE simples não resolvem acentos sozinhos. A função imutável de normalização + LIKE escapado preserva modelos e pontuação. pg_trgm é uma aceleração opcional por GIN para substrings seletivas; termos curtos e muito amplos ainda podem exigir varredura. Full-text search foi considerado, mas tokenização, stemming e consulta por lexemas/prefixos não reproduzem a substring literal de modelos/pontuação escolhida. Não há Elasticsearch nem extensão obrigatória para a correção funcional.
 
-Aplicar explicitamente 05-text-search.sql após a expansão já existente, como proprietário no laboratório 5434 confirmado. Ela cria somente catalog.search_normalize; não é SQL init nem migração de produção. 06-text-search-indexes.sql é opcional e exige pg_trgm previamente revisado/instalado em public. Não instala extensões automaticamente. Os scripts recusam outros clusters/destinos. Verificar disponibilidade, privilégios, espaço, custo de criação e manutenção dos índices antes de qualquer proposta futura. Alterar a função normalizadora exige reconstruir seus índices de expressão. Não alterar a collation/semântica sem revalidar resultados.
+A função de 05-text-search.sql continua sendo a definição da normalização; não reaplicar esse script em bancos que já a possuem. A implementação otimizada requer a aplicação explícita de 07-search-storage.sql depois de 05, como proprietário no laboratório 5434 confirmado. O script acrescenta somente search_name gerado e armazenado em public.product e catalog.manufacturer, mais dois índices B-tree com text_pattern_ops e desempate por ID. Não mantém outra cópia de produto, preço ou relação comercial. O PostgreSQL atualiza a coluna derivada na mesma escrita do nome; valores diretos são recusados. Não existe dual-write Java/Angular.
+
+07 é não idempotente e não roda no Spring: verificar colunas/índices ausentes, dependências, privilégios, espaço e janela de bloqueio antes de aplicá-lo. ADD COLUMN gerado reescreve a tabela; CREATE INDEX comum bloqueia escritas e mantém a transação aberta. lock_timeout de cinco segundos limita a espera pela trava, não a duração total da operação. A proposta serve ao laboratório, não constitui migração online de produção. Hibernate validate, SQL init never e privilégios runtime restritos permanecem.
+
+Rollback: primeiro voltar o binário para a versão anterior; remover apenas índices opcionais próprios que dependam de search_name, se existirem; aplicar explicitamente 07-search-storage-rollback.sql. Ele usa RESTRICT, sem CASCADE, e não remove a função de 05 nem dados comerciais. Reaplicação exige inspeção, nunca um IF NOT EXISTS que esconda uma definição incompatível. Alterar o corpo de search_normalize não reescreve valores armazenados automaticamente: exige recomputação/recriação revisada das colunas e índices, com nova prova de equivalência. Collation, versão Unicode e normalização não devem mudar implicitamente.
+
+06-text-search-indexes.sql continua sendo a alternativa histórica de índices de expressão, não um pré-requisito do caminho armazenado. pg_trgm não é obrigatório. GIN/GiST sobre search_name foram medidos somente em clones; seletividade, tamanho e planos preparados determinaram resultados diferentes. Nenhuma extensão é instalada pela aplicação. Uma estrutura auxiliar ou coluna mantida por trigger exigiria mais sincronização e privilégios, sem benefício comprovado frente à coluna gerada neste experimento.
 
 Referências: [pg_trgm PostgreSQL 16](https://www.postgresql.org/docs/16/pgtrgm.html), [parsers FTS](https://www.postgresql.org/docs/16/textsearch-parsers.html), [controles FTS](https://www.postgresql.org/docs/16/textsearch-controls.html). Medições e planos desta tarefa ficam no relatório externo; laboratório não é capacidade comercial.
+
+## Execução das consultas
+
+Um CatalogSearchQuery pertence somente à requisição. Resolve os IDs visíveis/do contexto uma vez e normaliza o texto e seus termos uma vez no PostgreSQL. A busca de fabricantes produz arrays de IDs por termo, sem multiplicar produtos ou fazer uma normalização do fabricante por candidato. Todo valor continua vinculado; fragmentos estruturais vêm do código e do sort validado. Não há cache global de resultados.
+
+Sugestões percorrem faixas disjuntas na ordem exato, prefixo, frase, termos no nome, fabricante/combinação. Cada faixa ordena por ID e usa somente o número de vagas restantes; a próxima só é consultada se necessário. Faixas matematicamente vazias são omitidas. O LIMIT nunca corta candidatos de uma faixa superior para favorecer uma inferior. Ao final são hidratados no máximo oito cards. Não há OFFSET, total, preço calculado para candidatos descartados ou leitura de atributos nesse caminho.
+
+A página usa candidatos materializados uma vez, compartilhados por seleção dos IDs, total, limites e facetas disjuntivas na mesma instrução SQL. CTEs de atributos selecionados só existem quando há seleções. A hidratação lê somente os IDs da página em uma segunda consulta, na ordem já determinada. O endpoint de facetas isolado conserva sua agregação. Metadados, candidatos, sugestões e hidratação permanecem no mesmo snapshot REPEATABLE READ do serviço; não há tabela temporária, resultado global mutável ou cache entre usuários.
+
+O preço anunciado usa a mesma expressão decimal da view catalog.product; essa duplicação limitada precisa permanecer coberta pelos testes de contrato se a fórmula mudar. Totais, limites e facetas são exatos, portanto uma consulta ampla ainda precisa processar o conjunto correspondente. Sem facetas não significa sem total ou limites.
+
+Planos customizados e genéricos foram comparados: explicitar um intervalo binário de prefixo piorou um plano genérico e foi rejeitado. Permanece LIKE parametrizado; não há alteração global de plan_cache_mode, work_mem, prepareThreshold ou configuração PostgreSQL para favorecer o benchmark. Cancelar HTTP não garante interromper o SQL já iniciado.
 
 ## Angular
 

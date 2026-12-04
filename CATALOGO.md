@@ -121,4 +121,4 @@ Logs, planos, hashes e números efetivamente executados pertencem ao relatório 
 
 ## Busca textual
 
-Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões limitadas, facetas por contexto e expansão SQL explícita.
+Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões por faixas, página/agregações compartilhadas e facetas disjuntivas. O backend otimizado exige a expansão explícita 07-search-storage.sql após a função de 05, com rollback separado; não aplicar automaticamente em bancos existentes.

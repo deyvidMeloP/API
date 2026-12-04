@@ -81,12 +81,14 @@ class CatalogSearchTests {
     }
     @Test @SuppressWarnings({"unchecked","rawtypes"}) void bindsEscapedTermsInsteadOfEmbeddingInput() {
         var jdbc=mock(NamedParameterJdbcTemplate.class);
-        when(jdbc.queryForObject(anyString(),any(SqlParameterSource.class),any(RowMapper.class))).thenReturn(new Integer[][]{{100,110},{}});
+        when(jdbc.queryForObject(anyString(),any(SqlParameterSource.class),any(RowMapper.class))).thenAnswer(call ->
+            call.getArgument(0,String.class).contains("SELECT catalog.search_normalize")
+                ? new String[]{"50%_! 'or'", "50%_!", "'or'"} : new Integer[][]{{100,110},{}});
         var repository=new CatalogQueryRepository(jdbc,new ObjectMapper());
         repository.page(parser.parse(query("50%_! 'OR'")));
         var sql=ArgumentCaptor.forClass(String.class);
         var parameters=ArgumentCaptor.forClass(SqlParameterSource.class);
-        verify(jdbc).query(sql.capture(),parameters.capture(),any(RowMapper.class));
+        verify(jdbc,atLeastOnce()).query(sql.capture(),parameters.capture(),any(RowMapper.class));
         assertFalse(sql.getValue().contains("50%_!"));
         assertTrue(sql.getValue().contains(":search0"));
         assertFalse(sql.getValue().contains("$"));
@@ -94,7 +96,7 @@ class CatalogSearchTests {
         assertInstanceOf(Integer[].class,parameters.getValue().getValue("visibleCategories"));
         assertTrue(sql.getValue().contains("selected_page AS MATERIALIZED"));
         assertEquals("%50!%!_!!%",parameters.getValue().getValue("search0"));
-        assertEquals("%'OR'%",parameters.getValue().getValue("search1"));
+        assertEquals("%'or'%",parameters.getValue().getValue("search1"));
         assertEquals(6,parser.suggestions(query("model")).size());
     }
 }
