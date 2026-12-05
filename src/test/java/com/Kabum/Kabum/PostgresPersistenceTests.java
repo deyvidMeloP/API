@@ -2,7 +2,7 @@ package com.Kabum.Kabum;
 
 import com.Kabum.Kabum.Entity.Product;
 import com.Kabum.Kabum.Repository.*;
-import com.Kabum.Kabum.Service.ProductService;
+import com.Kabum.Kabum.Service.ProductVisitService;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -44,7 +44,7 @@ class PostgresPersistenceTests {
     @Autowired SubsectionRepo subsections;
     @Autowired CategoriesRepo categories;
     @Autowired ProductCategoryRepo productCategories;
-    @Autowired ProductService service;
+    @Autowired ProductVisitService service;
     @Autowired TestRestTemplate http;
     @Autowired Environment environment;
     @Autowired PlatformTransactionManager transactions;

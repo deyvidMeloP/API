@@ -1,14 +1,9 @@
 package com.Kabum.Kabum.Controller;
 
 
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpStatus;
 
 import com.Kabum.Kabum.Service.ProductService;
 
@@ -25,6 +20,7 @@ import java.util.List;
 
 /*netstat -ano | findstr :8080*/
 @RestController
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "kabum.legacy.reads-enabled", havingValue = "true", matchIfMissing = true)
 public class ProductController {
 
 	@Autowired
@@ -71,11 +67,7 @@ public class ProductController {
     	return productService.getAllProductCategory();
     }
     
-    @PostMapping("/api/products/{id}/visits")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void registerProductVisit(@PathVariable("id") int id) {
-        productService.registerProductVisit(id);
-    }
+
 }
 
 

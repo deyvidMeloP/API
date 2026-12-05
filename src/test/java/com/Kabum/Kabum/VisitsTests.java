@@ -1,11 +1,10 @@
 package com.Kabum.Kabum;
 
-import com.Kabum.Kabum.Controller.ProductController;
+import com.Kabum.Kabum.Controller.ProductVisitController;
 import com.Kabum.Kabum.Repository.ProductRepo;
-import com.Kabum.Kabum.Service.ProductService;
+import com.Kabum.Kabum.Service.ProductVisitService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.mockito.Mockito.*;
@@ -20,10 +19,8 @@ class VisitsTests {
     @BeforeEach
     void setUp() {
         repository = mock(ProductRepo.class);
-        ProductService service = new ProductService();
-        ReflectionTestUtils.setField(service, "productRepo", repository);
-        ProductController controller = new ProductController();
-        ReflectionTestUtils.setField(controller, "productService", service);
+        ProductVisitService service = new ProductVisitService(repository);
+        ProductVisitController controller = new ProductVisitController(service);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

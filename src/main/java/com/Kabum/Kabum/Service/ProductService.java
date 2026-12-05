@@ -21,13 +21,11 @@ import com.Kabum.Kabum.Repository.ImagesRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 
 
 @Service
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "kabum.legacy.reads-enabled", havingValue = "true", matchIfMissing = true)
 public class ProductService {
 
     @Autowired
@@ -90,12 +88,7 @@ public class ProductService {
     	return productCategoryRepo.findAll();
     }
     
-    @Transactional
-    public void registerProductVisit(int id) {
-        if (productRepo.incrementVisits(id) == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
-        }
-    }
+
     
 }
 

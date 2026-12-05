@@ -2,6 +2,8 @@ package com.Kabum.Kabum;
 
 import com.Kabum.Kabum.Configuration.ApiCorsConfiguration;
 import com.Kabum.Kabum.Controller.ProductController;
+import com.Kabum.Kabum.Controller.ProductVisitController;
+import com.Kabum.Kabum.Service.ProductVisitService;
 import com.Kabum.Kabum.Service.ProductService;
 import com.Kabum.Kabum.Entity.*;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -42,6 +44,7 @@ class ApiContractsTests {
     private AnnotationConfigWebApplicationContext context;
     private MockMvc mvc;
     private ProductService service;
+    private ProductVisitService visitService;
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Map<String, JsonNode> CONTRACTS = new LinkedHashMap<>();
 
@@ -51,6 +54,8 @@ class ApiContractsTests {
     static class MvcConfiguration {
         @Bean
         ProductController productController() { return new ProductController(); }
+        @Bean
+        ProductVisitController productVisitController(ProductVisitService service) { return new ProductVisitController(service); }
     }
 
     @BeforeEach
@@ -66,10 +71,14 @@ class ApiContractsTests {
             TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context, "kabum.cors.allowed-origins=" + origins);
         }
         ProductService mockService = mock(ProductService.class);
-        context.addBeanFactoryPostProcessor(factory -> factory.registerSingleton("productService", mockService));
+        context.addBeanFactoryPostProcessor(factory -> {
+            factory.registerSingleton("productService", mockService);
+            factory.registerSingleton("productVisitService", mock(ProductVisitService.class));
+        });
         context.register(MvcConfiguration.class);
         context.refresh();
         service = context.getBean(ProductService.class);
+        visitService = context.getBean(ProductVisitService.class);
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
@@ -160,8 +169,8 @@ class ApiContractsTests {
     @Test
     void preservesVisitStatusAndRejectsOldMethods() throws Exception {
         mvc.perform(post("/api/products/7/visits")).andExpect(status().isNoContent()).andExpect(content().string(""));
-        verify(service).registerProductVisit(7);
-        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found")).when(service).registerProductVisit(999);
+        verify(visitService).registerProductVisit(7);
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found")).when(visitService).registerProductVisit(999);
         mvc.perform(post("/api/products/999/visits")).andExpect(status().isNotFound());
         mvc.perform(get("/api/products/7/visits")).andExpect(status().isMethodNotAllowed());
         mvc.perform(put("/api/products/7/visits")).andExpect(status().isMethodNotAllowed());
