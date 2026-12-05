@@ -46,7 +46,7 @@ A URL q é a única fonte dos critérios aplicados. O campo da Navbar é rascunh
 
 A árvore lateral e os breadcrumbs refinam conservando q e reiniciando critérios incompatíveis. Navegar para departamento pelo menu da Navbar inicia nova consulta, removendo q. Limpar filtros conserva q; Remover pesquisa remove somente q, converte relevance em id e volta à página zero. Filtros novos também voltam à página zero. Histórico, recarga e retorno de detalhes derivam da URL; sem storage/snapshot paralelo. A pesquisa de categorias continua separada no diálogo. Sugestões não incrementam visitas; uma tentativa após detalhe válido continua no componente de detalhe, sem retries.
 
-A Home e sua Navbar legada não foram reconstruídas. Integrar o novo cabeçalho à Home experimental requer migrar seus consumidores de cores/comandos e preservar a busca/atalhos; é proposta futura separada. Builds normais e production continuam sem API experimental, sem fallback entre arquiteturas.
+Home, Navbar e detalhe usam somente a busca nova em development e experimental. O frontend legado foi retirado da proposta local; production permanece bloqueada sem HTTP ou fallback.
 
 A consulta seleciona e ordena IDs antes de montar os cards, com LIMIT/OFFSET nessa fronteira. Totais e facetas continuam completos. Escopos de categorias, fabricantes e IDs de facetas são arrays JDBC tipados, evitando interpretar uma representação textual a cada linha. Esses ajustes preservam a ordenação e a elegibilidade, inclusive sem q.
 

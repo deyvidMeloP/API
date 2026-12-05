@@ -6,7 +6,7 @@ GET /api/catalog/products/{id} conserva ProductCard, imagens ordenadas, classifi
 
 A versão nova, quando o catálogo estiver habilitado, exige 09-product-description.sql aplicado explicitamente após as estruturas existentes. O script acrescenta apenas uma coluna nullable text com CHECK em catalog.product_metadata, sem copiar preço, estoque, visitas ou dados de public.product. Não há backfill, SQL init, extensão ou execução automática pelo Spring. Hibernate permanece validate. Não reaplicar 05, 07, 08 ou suas fixtures.
 
-09 e seu rollback exigem kabum_test, loopback 127.0.0.1:5434 e cluster_name kabum_catalog_model_20261128; antes de qualquer SQL, confira também processo, diretório e system_identifier 7713353416774040604. Execute como proprietário separado, nunca como runtime ou contra Neon. A expansão desta tarefa é apenas uma proposta: as provas usam aplicação temporária e a revertem ao final.
+09 e seu rollback exigem kabum_test, loopback 127.0.0.1:5434 e cluster_name kabum_catalog_model_20261128; antes de qualquer SQL, confira também processo, diretório e system_identifier 7713353416774040604. Execute como proprietário separado, nunca como runtime ou contra Neon. 09 já está consolidada no laboratório autorizado; esta limpeza não reaplica nem reverte sua estrutura. Confirmar a coluna e o CHECK existentes antes de executar o catálogo.
 
 Para reverter, encerre os clientes novos e volte o binário antes de executar 09-product-description-rollback.sql. DROP COLUMN usa RESTRICT e elimina descrições que existirem; exporte conteúdo aprovado e revise dependências antes de qualquer decisão futura. O rollback não remove 05/07/08, fabricantes, categorias, coleções, imagens ou contadores.
 

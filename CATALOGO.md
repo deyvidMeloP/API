@@ -1,6 +1,6 @@
 # Catálogo relacional experimental
 
-Implementação de leitura revisável, ainda não publicada. Nenhum endpoint legado foi retirado. A nova API é opt-in e recusa produção nesta etapa. Os scripts abaixo são exclusivos do cluster experimental 127.0.0.1:5434, kabum_catalog_model_20261128. Não são uma migração autorizada do Neon.
+Implementação de leitura revisável, ainda não publicada. As oito leituras antigas são condicionadas e ficam desativadas no perfil local; o padrão externo permanece compatível. Ver CORTE-LEGADO.md. A nova API é opt-in e recusa produção nesta etapa. Os scripts abaixo são exclusivos do cluster experimental 127.0.0.1:5434, kabum_catalog_model_20261128. Não são uma migração autorizada do Neon.
 
 ## Modelo e fonte de verdade
 
@@ -56,7 +56,7 @@ As consultas de página e agregados compartilham o snapshot transacional. Total,
 | /api/catalog/products/{id}/related | Mesma principal exata; visitas desc/id; exclui origem |
 | /api/catalog/categories/{id}/facets | Metadados e contagens disjuntivas |
 
-O POST /api/products/{id}/visits e os oito GETs legados permanecem. O detalhe Angular atual continua sendo a autoridade para enviar uma visita por abertura válida. Não adicionar incrementos a cards, GETs ou relacionados.
+O POST /api/products/{id}/visits permanece em controller/serviço próprios. Os oito GETs antigos dependem de kabum.legacy.reads-enabled; local=false, padrão externo=true para compatibilidade coordenada. O detalhe Angular atual continua sendo a autoridade para enviar uma visita por abertura válida. Não adicionar incrementos a cards, GETs ou relacionados.
 
 Parâmetros de busca: categoryId opcional; includeDescendants=true; manufacturerId repetido; facets como JSON de IDs para arrays de opções; ranges como JSON de limites decimais em strings; minPrice/maxPrice; availability in-stock/out-of-stock/unknown; sort id/price_asc/price_desc/visits_desc; page a partir de zero; size 1–100, padrão 24; includeFacets=false.
 
@@ -125,4 +125,4 @@ Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões por faixa
 
 ## Detalhe ampliado
 
-Ver [DETALHES-CATALOGO.md](DETALHES-CATALOGO.md). A proposta atual acrescenta descrição textual opcional por meio da expansão manual 09. O backend com catálogo habilitado exige essa coluna; não existe inicialização automática. A validação desta tarefa aplica e reverte 09 temporariamente, preservando 05/07/08.
+Ver [DETALHES-CATALOGO.md](DETALHES-CATALOGO.md). A proposta atual acrescenta descrição textual opcional por meio da expansão manual 09. O backend com catálogo habilitado exige essa coluna; não existe inicialização automática. 09 já está consolidada no laboratório autorizado. Confirme presença e identidade; não reaplicar 05/07/08/09.
