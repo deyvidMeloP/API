@@ -1,5 +1,7 @@
 # Desempenho SQL do catálogo experimental
 
+Nota de versão: este documento conserva o diagnóstico/procedimento e, quando houver, os resultados históricos do protótipo. A operação e o modelo físico atuais do clone próprio estão em [MODELO-FISICO.md](MODELO-FISICO.md). Não usar os destinos/rollbacks históricos para executar a proposta canônica, nem reaplicar 01–09.
+
 PostgreSQL 16.2 em Windows, CPU Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz, 4 núcleos/8 threads; RAM 7.9 GiB. shared_buffers=64MB, work_mem=4MB. Dados fictícios: 100012 produtos, árvore de 60 níveis e classificação secundária sobreposta. Não é catálogo nem carga comercial.
 
 ## Método

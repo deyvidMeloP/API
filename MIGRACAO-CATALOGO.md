@@ -1,5 +1,7 @@
 # Migração progressiva do catálogo e próximos consumidores
 
+Nota de versão: este documento conserva o diagnóstico/procedimento e, quando houver, os resultados históricos do protótipo. A operação e o modelo físico atuais do clone próprio estão em [MODELO-FISICO.md](MODELO-FISICO.md). Não usar os destinos/rollbacks históricos para executar a proposta canônica, nem reaplicar 01–09.
+
 ## Expansão e compatibilidade
 
 Section/Subsection viram nós de uma única árvore; Categories/ProductCategory legados representam facetas e viram definições/opções/valores, não níveis de navegação. Departments é classificação textual redundante a retirar após migrar consumidores. Product.scId/sbcId deixam de decidir o escopo; maker e grupos Marca convergem para fabricante por mapas explícitos, nunca por fuzzy matching. Brands preserva os dois logos até sua substituição. IDs de tabelas legadas pertencem a namespaces distintos.

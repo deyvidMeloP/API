@@ -1,20 +1,19 @@
 # Catálogo relacional experimental
 
-Implementação de leitura revisável, ainda não publicada. As oito leituras antigas são condicionadas e ficam desativadas no perfil local; o padrão externo permanece compatível. Ver CORTE-LEGADO.md. A nova API é opt-in e recusa produção nesta etapa. Os scripts abaixo são exclusivos do cluster experimental 127.0.0.1:5434, kabum_catalog_model_20261128. Não são uma migração autorizada do Neon.
+Implementação de leitura revisável, sem autorização de produção. O modelo físico canônico e a migração manual estão em MODELO-FISICO.md. As oito leituras antigas são condicionadas e ficam desativadas no perfil local; o padrão externo permanece compatível. Ver CORTE-LEGADO.md. A nova API é opt-in e recusa produção nesta etapa. Os scripts abaixo são exclusivos do cluster experimental 127.0.0.1:5434, kabum_catalog_model_20261128. Não são uma migração autorizada do Neon.
 
 ## Modelo e fonte de verdade
 
 A taxonomia usa adjacency list com profundidade variável, slug global único, ordenação display_order/id e herança de visibilidade. Uma categoria inativa oculta seus descendentes. O produto publicado exige uma classificação principal; outras classificações são secundárias. Selecionar um pai inclui descendentes ativos por padrão. Não há inferência de profundidade pelo ID.
 
-public.product continua sendo a única tabela de preço, estoque e visitas. catalog.product_metadata acrescenta fabricante/publicação, sem copiar os campos comerciais. catalog.product é uma VIEW dessa fonte. public.images também permanece a fonte das imagens adicionais; catalog.product_image é uma VIEW que ordena pelo ID legado. Assim, o POST legado incrementa exatamente o contador lido pela API nova. GET não registra visitas.
+catalog.product e catalog.product_image são tabelas canônicas. Preço, estoque, publicação, fabricante, descrição e visitas ficam no produto físico; product_metadata deixa de existir. public.product/public.images são views de compatibilidade. As seis outras fontes antigas ficam delimitadas ao schema compatibility. GET não registra visitas; o POST executa a função incremental restrita sobre o contador canônico.
 
 Fabricante é FK própria. As marcas legadas permanecem para leitura temporária; seus cadastros administrativos devem ficar congelados durante a transição ou receber journal revisado. Não há dual-write informal. Atributos curados possuem tipo enum/number/text, unidade canônica, cardinalidade, precisão, limites e aplicabilidade herdada. Texto não é faceta livre.
 
 ~~~mermaid
 erDiagram
  CATEGORY ||--o{ CATEGORY : parent
- PRODUCT ||--o| PRODUCT_METADATA : extends
- MANUFACTURER o|--o{ PRODUCT_METADATA : maker
+ MANUFACTURER o|--o{ PRODUCT : maker
  PRODUCT ||--o{ PRODUCT_CLASSIFICATION : classifications
  CATEGORY ||--o{ PRODUCT_CLASSIFICATION : classifies
  CATEGORY ||--o{ CATEGORY_ATTRIBUTE : applicability
@@ -30,7 +29,7 @@ erDiagram
  PRODUCT ||--o{ IMAGES : additional
 ~~~
 
-O pacote com.Kabum.catalog.model contém os mapeamentos JPA, incluindo relações com a entidade Product existente. A configuração condicional acrescenta esses modelos ao Hibernate validate somente quando o catálogo está habilitado. O padrão continua validando apenas as entidades legadas.
+O pacote com.Kabum.catalog.model contém os mapeamentos JPA, incluindo relações com CatalogProduct. A configuração condicional acrescenta esses modelos ao Hibernate validate somente quando o catálogo está habilitado. O padrão continua validando apenas as entidades legadas.
 
 ## Responsabilidades Java
 
@@ -76,30 +75,15 @@ O vocabulário de availability/type/source das facetas usa minúsculas, alinhado
 
 ## Preço anunciado e migração monetária
 
-Decisão aprovada: filtrar e ordenar pelo preço principal à vista da vitrine. A fórmula existente é preço - preço * desconto / 100. A API expõe basePrice e advertisedPrice; priceBasis é ADVERTISED_CASH. advertisedPrice é calculado por round(preço::numeric * (1 - coalesce(desconto,0)::numeric / 100), 2). NULL de desconto conserva a coerção a zero já usada pela aritmética JavaScript. Prime/cartão não entram na fórmula.
+A migração técnica usa NUMERIC(18,6) para base e NUMERIC(9,6) para percentual; Java usa BigDecimal. Preço anunciado é uma coluna gerada NUMERIC(18,2), com round(base_price*(1-coalesce(discount_percent,0)/100),2). O caso 149.95/10% permanece 134.96. Todos os consumidores leem a mesma coluna. NULL permanece indisponível, e dados antigos incompatíveis bloqueiam o preflight. O anunciado deve ficar abaixo de 10^12, compatível com os filtros existentes.
 
-Decisão de arredondamento aprovada em 29/11/2026: cálculo decimal a duas casas, com empate arredondado para cima nos valores não negativos, conforme round(numeric,2) do PostgreSQL. O Angular futuro exibirá advertisedPrice retornado pela API, sem recalcular preço/desconto com ponto flutuante. O mesmo valor anunciado será usado na filtragem e ordenação. Assim, 149.95 com 10% resulta em 134.96; o valor 134.95 observado no Angular antigo não será reproduzido por compatibilidade. A nova API permanece experimental/desativada e o Angular atual não foi alterado. Exemplo real da fixture: 199.99 com 10.5% resulta em 178.99, e esse produto corresponde ao intervalo [178.99,178.99]. minPrice/maxPrice aceitam até dois decimais. Descontos fora de 0–100 não são corrigidos: advertisedPrice fica nulo e o cadastro exige revisão. Sem preço anunciado, o produto não atende intervalos de preço; ordenações deixam NULL por último.
-
-Não houve alteração física de Double/double precision. O cast para numeric usado na projeção não recupera precisão perdida em gravações anteriores. Migração futura: inventariar valores inválidos/precisão; definir moeda/escala dos demais campos e preservar o arredondamento decimal aprovado do preço principal à vista; acrescentar colunas NUMERIC sem cortar antigas; preencher com regra revisada e relatório de divergências; mudar domínio/DTO monetário para BigDecimal; comparar leituras; só então retirar Double. Não converter silenciosamente todos os campos de desconto/Prime/cartão. As fórmulas antigas discount-3/discount-5 continuam uma pendência comercial.
+Ver MODELO-FISICO.md para precisão, capacidade, conversão, recuperação e limitações. Não há política nova de Prime/cartão/frete.
 
 ## Execução experimental
 
-Requisitos: cluster dedicado já existente, identidade física conferida, porta 5434 loopback; banco novo kabum_test; proprietário catalog_lab_owner e runtime kabum_test sem privilégios administrativos. Senhas exclusivas fora do Git, por ambiente saneado. Não reutilizar credenciais ou dados do cluster 5433.
+Use somente o clone próprio kabum_physical_20261216 do cluster identificado na porta 5434. Os originais permanecem preservados. É obrigatório KABUM_CATALOG_PHYSICAL_MODEL=true junto das confirmações existentes, perfil local e runtime kabum_test. A adaptação recusa outros nomes genéricos de banco. Hibernate validate e SQL init never permanecem ativos.
 
-Hibernate permanece validate, SQL init never. Habilitação explícita: KABUM_CATALOG_ENABLED=true e KABUM_CATALOG_EXPERIMENTAL=true, perfil local/integration/test, KABUM_ISOLATED_DATABASE=true e KABUM_TEST_DB_* apontando exatamente para jdbc:postgresql://127.0.0.1:5434/kabum_test com usuário kabum_test. A proteção anterior também continua ativa. Nenhum fallback para produção.
-
-Ordem em banco vazio, com psql ON_ERROR_STOP:
-
-1. src/test/resources/catalog/00-bootstrap.sql, somente para fixtures fictícias: cria as oito tabelas legadas, staging e dados preservados.
-2. src/main/resources/catalog/01-schema.sql: expansão relacional, views, integridade, índices e travas.
-3. src/main/resources/catalog/02-related-products.sql.
-4. src/main/resources/catalog/03-facet-metadata.sql.
-5. src/test/resources/catalog/experimental-fixtures.sql: mapas manuais e atributos exclusivamente experimentais.
-6. src/test/resources/catalog/reference-queries.sql: referência de comparação, não necessária no runtime definitivo.
-7. src/test/resources/catalog/legacy-audit.sql: mapas de grupos/Marca e auditoria de conflitos, sem migração automática.
-8. src/main/resources/catalog/04-runtime-permissions.sql: leitura e somente UPDATE de visitas legado, sem DDL/TEMP/catalog write.
-
-Scripts não idempotentes: exigem banco novo e não devem ser reaplicados sobre dados existentes. As guardas recusam outros bancos/portas/clusters. Nenhum script roda na inicialização Spring. Dados técnicos fictícios não foram inferidos dos nomes nem certificados como catálogo real.
+Ordem manual: 10-physical-preflight.sql, 11-canonical-product.sql, 12-decimal-query-functions.sql e 14-validate-physical-model.sql; depois, fora de BEGIN e como proprietário, migration/15-post-migration-maintenance.sql. O script 13 é recuperação opcional, não parte do caminho normal. Ver MODELO-FISICO.md antes de executar. Não reaplicar 01–09 nem fixtures já existentes, e não iniciar clientes durante o corte. Nenhum script é executado pelo Spring.
 
 ## Integridade e limites
 
@@ -107,7 +91,7 @@ FKs, PKs compostas e índice parcial impedem órfãos/pares duplicados/duas prin
 
 Para reclassificar principal, colocar em rascunho, ajustar vínculos e publicar na mesma transação. Produtos com principal oculta não aparecem nem por uma secundária visível. Não há endpoints administrativos nesta etapa; as validações SQL protegem a carga experimental e a futura administração.
 
-Checks em public.product preservam preço finito/não negativo, estoque e visitas não negativos, permitindo NULL. Imagens recebem FK para o produto e URL obrigatória. Dados legados incompatíveis precisam de quarentena/revisão antes de uma migração real; não afrouxar checks nem inventar dados para passar validate.
+Checks em catalog.product preservam dinheiro decimal válido e estoque não negativo nullable. Visitas são BIGINT não nulo e limitado ao inteiro seguro do cliente; nulo antigo vira zero. Imagens recebem FK para o produto e URL obrigatória. Dados legados incompatíveis precisam de quarentena/revisão antes de uma migração real; não afrouxar checks nem inventar dados para passar validate.
 
 Não se garante throughput de importação comercial: o validador estrutural ainda percorre o catálogo. Paginação por offset é determinística no mesmo snapshot, mas alterações entre requisições podem mover linhas. Não há snapshot durável/cursor, autorização administrativa ou migração de produção implementada.
 
@@ -121,8 +105,8 @@ Logs, planos, hashes e números efetivamente executados pertencem ao relatório 
 
 ## Busca textual
 
-Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões por faixas, página/agregações compartilhadas e facetas disjuntivas. O backend otimizado exige a expansão explícita 07-search-storage.sql após a função de 05, com rollback separado; não aplicar automaticamente em bancos existentes.
+Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões por faixas, página/agregações compartilhadas e facetas disjuntivas. A função de 05 e a estratégia armazenada de 07 são preservadas na tabela canônica pela série 10–14; não reaplicar scripts históricos.
 
 ## Detalhe ampliado
 
-Ver [DETALHES-CATALOGO.md](DETALHES-CATALOGO.md). A proposta atual acrescenta descrição textual opcional por meio da expansão manual 09. O backend com catálogo habilitado exige essa coluna; não existe inicialização automática. 09 já está consolidada no laboratório autorizado. Confirme presença e identidade; não reaplicar 05/07/08/09.
+Ver [DETALHES-CATALOGO.md](DETALHES-CATALOGO.md). A descrição opcional introduzida em 09 é copiada integralmente para catalog.product. Não há inicialização automática ou nova geração de conteúdo. Confirme a migração canônica; não reaplicar 05/07/08/09.

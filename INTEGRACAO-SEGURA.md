@@ -1,5 +1,7 @@
 # Inicialização segura e integração local
 
+Nota de versão: este documento conserva o diagnóstico/procedimento e, quando houver, os resultados históricos do protótipo. A operação e o modelo físico atuais do clone próprio estão em [MODELO-FISICO.md](MODELO-FISICO.md). Não usar os destinos/rollbacks históricos para executar a proposta canônica, nem reaplicar 01–09.
+
 ## Política da proposta revisada
 
 Nenhuma execução tem fallback implícito para produção. Sem perfil ativo, perfil desconhecido ou combinação de perfis, o EnvironmentPostProcessor interrompe a inicialização antes dos initializers/beans. Um perfil default não substitui a escolha explícita de spring.profiles.active. spring.factories registra a proteção depois de ConfigData e antes de criar o datasource.

@@ -1,6 +1,6 @@
 # Vitrines da Home experimental
 
-Leitura opt-in do catálogo existente, com os mesmos perfis, flags e restrições de banco. Não habilita produção nem SQL init. O esquema 05 e a projeção de busca 07 permanecem intactos.
+Leitura opt-in do catálogo existente, com os mesmos perfis, flags e restrições de banco. Não habilita produção nem SQL init. A função de normalização 05 e a estratégia de busca armazenada 07 são preservadas. O armazenamento atual é o de MODELO-FISICO.md: produtos, imagens e FKs canônicos, sem acesso às tabelas físicas antigas.
 
 ## Contratos
 
@@ -19,4 +19,4 @@ Produtos precisam estar publicados e possuir categoria principal com todos os an
 
 `src/test/resources/catalog/home-editorial-fixtures.sql` contém exclusivamente seleções demonstrativas por IDs, aprovadas para os títulos #SEGUE A CALL e DESTAQUE NINJA. Não é catálogo comercial nem decisão de descontos/prazos. Execute somente em um laboratório preparado, nunca automaticamente ao iniciar a aplicação. Os testes CatalogHomePostgresTests pressupõem 08 e essas fixtures; não sobrescrevem dados comerciais.
 
-Os endpoints de visita, pesquisa, facetas e relacionados e as entidades legadas não mudaram. A função 05, colunas/índices 07 e extensões opcionais não são reinstalados por esta proposta. Uma futura disponibilização exige revisão de conteúdo editorial, estratégia de migração e autorização próprias.
+Os formatos HTTP de visita, pesquisa, facetas e relacionados são preservados. O contador amplia a capacidade para BIGINT seguro no cliente, e as entidades de compatibilidade leem views. A função 05, colunas/índices 07 e extensões opcionais não são reinstalados por esta proposta. Uma futura disponibilização exige revisão de conteúdo editorial, estratégia de migração e autorização próprias.

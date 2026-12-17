@@ -1,5 +1,7 @@
 # PostgreSQL isolado para integração
 
+Nota de versão: este documento conserva o diagnóstico/procedimento e, quando houver, os resultados históricos do protótipo. A operação e o modelo físico atuais do clone próprio estão em [MODELO-FISICO.md](MODELO-FISICO.md). Não usar os destinos/rollbacks históricos para executar a proposta canônica, nem reaplicar 01–09.
+
 Este esquema é derivado das oito entidades JPA atuais. Não representa o esquema do Neon nem uma migração proposta para produção. Os scripts estão em `src/test/resources/postgresql/schema.sql` e `fixtures.sql`; execute-os separadamente, nessa ordem, somente em um banco de testes novo e identificado. Não são executados automaticamente pelo Spring ou pelo Gradle.
 
 ## Identidade e permissões
