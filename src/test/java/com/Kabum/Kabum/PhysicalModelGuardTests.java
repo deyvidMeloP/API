@@ -1,0 +1,35 @@
+package com.Kabum.Kabum;
+
+import com.Kabum.Kabum.Configuration.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
+import static org.junit.jupiter.api.Assertions.*;
+
+class PhysicalModelGuardTests {
+    private MockEnvironment environment() {
+        return new MockEnvironment().withProperty("kabum.catalog.physical-model", "true");
+    }
+
+    @Test void cloneRequiresExplicitOptIn() {
+        String url = "jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216";
+        assertFalse(PhysicalModelDatabase.accepts(new MockEnvironment(), url, "kabum_test"));
+        assertTrue(PhysicalModelDatabase.accepts(environment(), url, "kabum_test"));
+        assertFalse(PhysicalModelDatabase.accepts(environment(), url, "catalog_lab_owner"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "jdbc:postgresql://127.0.0.1:5434/kabum_test",
+        "jdbc:postgresql://127.0.0.1:5433/kabum_physical_20261216",
+        "jdbc:postgresql://localhost:5434/kabum_physical_20261216",
+        "jdbc:postgresql://127.0.0.1:5434/arbitrary_local",
+        "jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216?sslmode=require",
+        "jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216?user=owner",
+        "jdbc:postgresql://external.invalid:5434/kabum_physical_20261216"
+    })
+    void refusesAnyOtherDestination(String url) {
+        assertFalse(PhysicalModelDatabase.accepts(environment(), url, "kabum_test"));
+    }
+}
