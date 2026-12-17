@@ -1,0 +1,235 @@
+{
+  "version": "catalog-population-20261217-v1",
+  "database": "kabum_populated_20261217",
+  "products": 1000,
+  "identities": {
+    "products": [
+      50000,
+      50999
+    ],
+    "newCategories": [
+      20010,
+      20020,
+      20021,
+      20022,
+      20023,
+      20030,
+      20040,
+      20041,
+      20042,
+      20050,
+      20060,
+      20070,
+      20071,
+      20072,
+      20073,
+      20074,
+      20080,
+      20081,
+      20082,
+      20090,
+      20091
+    ],
+    "newManufacturers": [
+      20000,
+      20001,
+      20002,
+      20003,
+      20004,
+      20005,
+      20006,
+      20007
+    ]
+  },
+  "tables": {
+    "category": {
+      "records": 21,
+      "columns": [
+        "id",
+        "name",
+        "slug",
+        "parent_id",
+        "display_order",
+        "image_url",
+        "active"
+      ],
+      "keys": [
+        "id"
+      ]
+    },
+    "manufacturer": {
+      "records": 8,
+      "columns": [
+        "id",
+        "name",
+        "slug",
+        "logo_url",
+        "secondary_logo_url"
+      ],
+      "keys": [
+        "id"
+      ]
+    },
+    "unit": {
+      "records": 11,
+      "columns": [
+        "id",
+        "code",
+        "symbol",
+        "quantity"
+      ],
+      "keys": [
+        "id"
+      ]
+    },
+    "attribute_definition": {
+      "records": 39,
+      "columns": [
+        "id",
+        "code",
+        "name",
+        "value_type",
+        "unit_id",
+        "multivalued",
+        "numeric_scale",
+        "minimum_value",
+        "maximum_value",
+        "filterable",
+        "active"
+      ],
+      "keys": [
+        "id"
+      ]
+    },
+    "attribute_option": {
+      "records": 42,
+      "columns": [
+        "id",
+        "attribute_id",
+        "code",
+        "label",
+        "display_order",
+        "active"
+      ],
+      "keys": [
+        "id"
+      ]
+    },
+    "category_attribute": {
+      "records": 68,
+      "columns": [
+        "category_id",
+        "attribute_id",
+        "display_order"
+      ],
+      "keys": [
+        "category_id",
+        "attribute_id"
+      ]
+    },
+    "product": {
+      "records": 1000,
+      "columns": [
+        "id",
+        "name",
+        "sku",
+        "slug",
+        "manufacturer_id",
+        "description",
+        "base_price",
+        "discount_percent",
+        "stock_quantity",
+        "published",
+        "visits"
+      ],
+      "keys": [
+        "id"
+      ]
+    },
+    "product_category": {
+      "records": 1120,
+      "columns": [
+        "product_id",
+        "category_id",
+        "is_primary"
+      ],
+      "keys": [
+        "product_id",
+        "category_id"
+      ]
+    },
+    "product_attribute_enum": {
+      "records": 2120,
+      "columns": [
+        "product_id",
+        "attribute_id",
+        "option_id"
+      ],
+      "keys": [
+        "product_id",
+        "attribute_id",
+        "option_id"
+      ]
+    },
+    "product_attribute_number": {
+      "records": 2712,
+      "columns": [
+        "product_id",
+        "attribute_id",
+        "value"
+      ],
+      "keys": [
+        "product_id",
+        "attribute_id"
+      ]
+    },
+    "product_attribute_text": {
+      "records": 1000,
+      "columns": [
+        "product_id",
+        "attribute_id",
+        "value"
+      ],
+      "keys": [
+        "product_id",
+        "attribute_id"
+      ]
+    },
+    "product_image": {
+      "records": 1024,
+      "columns": [
+        "id",
+        "product_id",
+        "url",
+        "display_order",
+        "is_primary",
+        "source"
+      ],
+      "keys": [
+        "id"
+      ]
+    },
+    "editorial_collection_product": {
+      "records": 24,
+      "columns": [
+        "collection_key",
+        "product_id",
+        "display_order"
+      ],
+      "keys": [
+        "collection_key",
+        "product_id"
+      ]
+    }
+  },
+  "files": {
+    "records.json": "c0c37146eae7c47b22cb50876c01846c197445475b61b7686df6f1cc6210c87c",
+    "products-manifest.json": "ec64f53c25983a14075e8f93dece5422d9f737f76cec9ecca7ff4f587607ded2",
+    "payload.sql": "064e56edf842a07bbf3ef20fd266f1a45fc8c7cb04f6ba197eebe14dacce5aae",
+    "load.sql": "163805872e66b4fee2a7cfd471f63c8b9df8edead28181de0edffbacffdd55d7",
+    "recover.sql": "1ea9cd9136bcaa41bfcf077575b82668cade064b7de7c0eccdc9da5343654663",
+    "verify.sql": "b4db6b7d485e675eed1df381f1a6c3e89a27fd02e01618db63629bd8ec972c40"
+  },
+  "repeat": "Rejected before writes",
+  "recovery": "Refuses changed content or any later visits; does not rewind sequences, delete old products or overwrite counters"
+}

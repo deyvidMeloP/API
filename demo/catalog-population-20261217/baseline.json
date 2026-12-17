@@ -1,0 +1,900 @@
+{
+  "category": [
+    {
+      "id": 100,
+      "name": "Hardware",
+      "slug": "hardware",
+      "parent_id": null,
+      "display_order": 0,
+      "image_url": "/assets/Images_Banner/banner_img.webp",
+      "active": true
+    },
+    {
+      "id": 110,
+      "name": "Processadores",
+      "slug": "processadores",
+      "parent_id": 100,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 111,
+      "name": "Desktop",
+      "slug": "processadores-desktop",
+      "parent_id": 110,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 112,
+      "name": "Linha A",
+      "slug": "linha-a",
+      "parent_id": 111,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 113,
+      "name": "Série A1",
+      "slug": "serie-a1",
+      "parent_id": 112,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 114,
+      "name": "Variante A1.1",
+      "slug": "variante-a11",
+      "parent_id": 113,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 120,
+      "name": "Placas de vídeo",
+      "slug": "placas-de-video",
+      "parent_id": 100,
+      "display_order": 1,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 130,
+      "name": "Memórias RAM",
+      "slug": "memorias-ram",
+      "parent_id": 100,
+      "display_order": 2,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 200,
+      "name": "Computadores",
+      "slug": "computadores",
+      "parent_id": null,
+      "display_order": 1,
+      "image_url": "/assets/Images_Banner/banner_img.webp",
+      "active": true
+    },
+    {
+      "id": 210,
+      "name": "Notebooks",
+      "slug": "notebooks",
+      "parent_id": 200,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 211,
+      "name": "Gamer",
+      "slug": "notebooks-gamer",
+      "parent_id": 210,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 212,
+      "name": "Corporativo",
+      "slug": "notebooks-corporativo",
+      "parent_id": 210,
+      "display_order": 1,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 250,
+      "name": "Desktops",
+      "slug": "desktops",
+      "parent_id": 200,
+      "display_order": 1,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 251,
+      "name": "Gamer",
+      "slug": "desktops-gamer",
+      "parent_id": 250,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    },
+    {
+      "id": 300,
+      "name": "Inativa",
+      "slug": "inativa",
+      "parent_id": null,
+      "display_order": 9,
+      "image_url": null,
+      "active": false
+    },
+    {
+      "id": 310,
+      "name": "Filha ativa de pai inativo",
+      "slug": "filha-inativa",
+      "parent_id": 300,
+      "display_order": 0,
+      "image_url": null,
+      "active": true
+    }
+  ],
+  "manufacturer": [
+    {
+      "id": 18,
+      "name": "Órion",
+      "slug": "orion",
+      "logo_url": "/assets/Images_Banner/banner_img.webp",
+      "secondary_logo_url": "/assets/Images_Banner/banner_img.webp",
+      "search_name": "orion"
+    },
+    {
+      "id": 5,
+      "name": "Aurora",
+      "slug": "aurora",
+      "logo_url": "/assets/Images_Banner/banner_img.webp",
+      "secondary_logo_url": "/assets/Images_Banner/banner_img.webp",
+      "search_name": "aurora"
+    }
+  ],
+  "attribute_definition": [
+    {
+      "id": 10,
+      "code": "profile",
+      "name": "Perfil",
+      "value_type": "enum",
+      "unit_id": null,
+      "multivalued": true,
+      "numeric_scale": null,
+      "minimum_value": null,
+      "maximum_value": null,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 20,
+      "code": "socket",
+      "name": "Socket",
+      "value_type": "enum",
+      "unit_id": null,
+      "multivalued": false,
+      "numeric_scale": null,
+      "minimum_value": null,
+      "maximum_value": null,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 30,
+      "code": "cores",
+      "name": "Número de núcleos",
+      "value_type": "number",
+      "unit_id": null,
+      "multivalued": false,
+      "numeric_scale": 0,
+      "minimum_value": 1,
+      "maximum_value": 1024,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 40,
+      "code": "frequency",
+      "name": "Frequência",
+      "value_type": "number",
+      "unit_id": 1,
+      "multivalued": false,
+      "numeric_scale": 3,
+      "minimum_value": 0,
+      "maximum_value": null,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 50,
+      "code": "power",
+      "name": "Consumo energético",
+      "value_type": "number",
+      "unit_id": 2,
+      "multivalued": false,
+      "numeric_scale": 2,
+      "minimum_value": 0,
+      "maximum_value": null,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 60,
+      "code": "capacity",
+      "name": "Capacidade",
+      "value_type": "number",
+      "unit_id": 3,
+      "multivalued": false,
+      "numeric_scale": 0,
+      "minimum_value": 1,
+      "maximum_value": null,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 70,
+      "code": "ddr",
+      "name": "Tecnologia DDR",
+      "value_type": "enum",
+      "unit_id": null,
+      "multivalued": false,
+      "numeric_scale": null,
+      "minimum_value": null,
+      "maximum_value": null,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 80,
+      "code": "memory_rate",
+      "name": "Taxa de transferência",
+      "value_type": "number",
+      "unit_id": 4,
+      "multivalued": false,
+      "numeric_scale": 0,
+      "minimum_value": 0,
+      "maximum_value": null,
+      "filterable": true,
+      "active": true
+    },
+    {
+      "id": 90,
+      "code": "notes",
+      "name": "Notas técnicas",
+      "value_type": "text",
+      "unit_id": null,
+      "multivalued": false,
+      "numeric_scale": null,
+      "minimum_value": null,
+      "maximum_value": null,
+      "filterable": false,
+      "active": true
+    }
+  ],
+  "attribute_option": [
+    {
+      "id": 101,
+      "attribute_id": 10,
+      "code": "essential",
+      "label": "Essencial",
+      "display_order": 0,
+      "active": true
+    },
+    {
+      "id": 102,
+      "attribute_id": 10,
+      "code": "performance",
+      "label": "Alto desempenho",
+      "display_order": 1,
+      "active": true
+    },
+    {
+      "id": 103,
+      "attribute_id": 10,
+      "code": "empty",
+      "label": "Sem produtos",
+      "display_order": 2,
+      "active": true
+    },
+    {
+      "id": 201,
+      "attribute_id": 20,
+      "code": "am5",
+      "label": "AM5",
+      "display_order": 0,
+      "active": true
+    },
+    {
+      "id": 202,
+      "attribute_id": 20,
+      "code": "lga1700",
+      "label": "LGA 1700",
+      "display_order": 1,
+      "active": true
+    },
+    {
+      "id": 203,
+      "attribute_id": 20,
+      "code": "am4",
+      "label": "AM4",
+      "display_order": 2,
+      "active": true
+    },
+    {
+      "id": 701,
+      "attribute_id": 70,
+      "code": "ddr4",
+      "label": "DDR4",
+      "display_order": 0,
+      "active": true
+    },
+    {
+      "id": 702,
+      "attribute_id": 70,
+      "code": "ddr5",
+      "label": "DDR5",
+      "display_order": 1,
+      "active": true
+    }
+  ],
+  "unit": [
+    {
+      "id": 1,
+      "code": "gigahertz",
+      "symbol": "GHz",
+      "quantity": "frequency"
+    },
+    {
+      "id": 2,
+      "code": "watt",
+      "symbol": "W",
+      "quantity": "power"
+    },
+    {
+      "id": 3,
+      "code": "gigabyte",
+      "symbol": "GB",
+      "quantity": "capacity"
+    },
+    {
+      "id": 4,
+      "code": "megatransfer-second",
+      "symbol": "MT/s",
+      "quantity": "transfer-rate"
+    }
+  ],
+  "category_attribute": [
+    {
+      "category_id": 100,
+      "attribute_id": 90,
+      "display_order": 5
+    },
+    {
+      "category_id": 110,
+      "attribute_id": 10,
+      "display_order": 0
+    },
+    {
+      "category_id": 110,
+      "attribute_id": 20,
+      "display_order": 1
+    },
+    {
+      "category_id": 110,
+      "attribute_id": 30,
+      "display_order": 2
+    },
+    {
+      "category_id": 110,
+      "attribute_id": 40,
+      "display_order": 3
+    },
+    {
+      "category_id": 110,
+      "attribute_id": 50,
+      "display_order": 4
+    },
+    {
+      "category_id": 130,
+      "attribute_id": 60,
+      "display_order": 0
+    },
+    {
+      "category_id": 130,
+      "attribute_id": 70,
+      "display_order": 1
+    },
+    {
+      "category_id": 130,
+      "attribute_id": 80,
+      "display_order": 2
+    }
+  ],
+  "product_category": [
+    {
+      "product_id": 1,
+      "category_id": 110,
+      "is_primary": true
+    },
+    {
+      "product_id": 21,
+      "category_id": 110,
+      "is_primary": true
+    },
+    {
+      "product_id": 35,
+      "category_id": 210,
+      "is_primary": true
+    },
+    {
+      "product_id": 50,
+      "category_id": 211,
+      "is_primary": true
+    },
+    {
+      "product_id": 7,
+      "category_id": 120,
+      "is_primary": true
+    },
+    {
+      "product_id": 77,
+      "category_id": 110,
+      "is_primary": true
+    },
+    {
+      "product_id": 90,
+      "category_id": 120,
+      "is_primary": true
+    },
+    {
+      "product_id": 9001,
+      "category_id": 110,
+      "is_primary": true
+    },
+    {
+      "product_id": 9002,
+      "category_id": 110,
+      "is_primary": true
+    },
+    {
+      "product_id": 9003,
+      "category_id": 110,
+      "is_primary": true
+    },
+    {
+      "product_id": 9004,
+      "category_id": 110,
+      "is_primary": true
+    },
+    {
+      "product_id": 99,
+      "category_id": 210,
+      "is_primary": true
+    }
+  ],
+  "product": [
+    {
+      "id": 1,
+      "name": "Processador Aurora 100",
+      "sku": null,
+      "slug": "product-1",
+      "manufacturer_id": 5,
+      "description": null,
+      "base_price": 199.99,
+      "discount_percent": 10.5,
+      "advertised_price": 178.99,
+      "stock_quantity": 12,
+      "published": true,
+      "visits": 3,
+      "search_name": "processador aurora 100"
+    },
+    {
+      "id": 21,
+      "name": "Processador Órion 東京 😀",
+      "sku": null,
+      "slug": "product-21",
+      "manufacturer_id": 18,
+      "description": null,
+      "base_price": 299.9,
+      "discount_percent": 0,
+      "advertised_price": 299.9,
+      "stock_quantity": 8,
+      "published": true,
+      "visits": 1,
+      "search_name": "processador orion 東京 😀"
+    },
+    {
+      "id": 35,
+      "name": "Notebook Aurora Pro",
+      "sku": null,
+      "slug": "product-35",
+      "manufacturer_id": 5,
+      "description": null,
+      "base_price": 2999.95,
+      "discount_percent": 12.5,
+      "advertised_price": 2624.96,
+      "stock_quantity": 4,
+      "published": true,
+      "visits": 8,
+      "search_name": "notebook aurora pro"
+    },
+    {
+      "id": 50,
+      "name": "Notebook Órion Gamer",
+      "sku": null,
+      "slug": "product-50",
+      "manufacturer_id": 18,
+      "description": null,
+      "base_price": 4599.99,
+      "discount_percent": 20,
+      "advertised_price": 3679.99,
+      "stock_quantity": 2,
+      "published": true,
+      "visits": 13,
+      "search_name": "notebook orion gamer"
+    },
+    {
+      "id": 7,
+      "name": "Placa Órion 50% + USB/C & Café",
+      "sku": null,
+      "slug": "product-7",
+      "manufacturer_id": 18,
+      "description": null,
+      "base_price": 1234.56,
+      "discount_percent": 5,
+      "advertised_price": 1172.83,
+      "stock_quantity": 0,
+      "published": true,
+      "visits": 25,
+      "search_name": "placa orion 50% + usb/c & cafe"
+    },
+    {
+      "id": 77,
+      "name": "Processador Aurora Plus",
+      "sku": null,
+      "slug": "product-77",
+      "manufacturer_id": 5,
+      "description": null,
+      "base_price": 499.01,
+      "discount_percent": 7.25,
+      "advertised_price": 462.83,
+      "stock_quantity": 25,
+      "published": true,
+      "visits": 0,
+      "search_name": "processador aurora plus"
+    },
+    {
+      "id": 90,
+      "name": "Placa Aurora 100% Compatível",
+      "sku": null,
+      "slug": "product-90",
+      "manufacturer_id": 5,
+      "description": null,
+      "base_price": 999.1,
+      "discount_percent": 0,
+      "advertised_price": 999.1,
+      "stock_quantity": 5,
+      "published": true,
+      "visits": 6,
+      "search_name": "placa aurora 100% compativel"
+    },
+    {
+      "id": 9001,
+      "name": "Fixture concorrência principal",
+      "sku": null,
+      "slug": "product-9001",
+      "manufacturer_id": null,
+      "description": null,
+      "base_price": 0.01,
+      "discount_percent": 0,
+      "advertised_price": 0.01,
+      "stock_quantity": 1,
+      "published": true,
+      "visits": 517,
+      "search_name": "fixture concorrencia principal"
+    },
+    {
+      "id": 9002,
+      "name": "Fixture concorrência paralela A",
+      "sku": null,
+      "slug": "product-9002",
+      "manufacturer_id": null,
+      "description": null,
+      "base_price": 0.02,
+      "discount_percent": 0,
+      "advertised_price": 0.02,
+      "stock_quantity": 1,
+      "published": true,
+      "visits": 112,
+      "search_name": "fixture concorrencia paralela a"
+    },
+    {
+      "id": 9003,
+      "name": "Fixture concorrência paralela B",
+      "sku": null,
+      "slug": "product-9003",
+      "manufacturer_id": null,
+      "description": null,
+      "base_price": 0.03,
+      "discount_percent": 0,
+      "advertised_price": 0.03,
+      "stock_quantity": 1,
+      "published": true,
+      "visits": 123,
+      "search_name": "fixture concorrencia paralela b"
+    },
+    {
+      "id": 9004,
+      "name": "Fixture contador legado nulo",
+      "sku": null,
+      "slug": "product-9004",
+      "manufacturer_id": null,
+      "description": null,
+      "base_price": 0.04,
+      "discount_percent": 0,
+      "advertised_price": 0.04,
+      "stock_quantity": 1,
+      "published": true,
+      "visits": 20,
+      "search_name": "fixture contador legado nulo"
+    },
+    {
+      "id": 99,
+      "name": "Notebook Órion Básico",
+      "sku": null,
+      "slug": "product-99",
+      "manufacturer_id": 18,
+      "description": null,
+      "base_price": 1899.45,
+      "discount_percent": 2.5,
+      "advertised_price": 1851.96,
+      "stock_quantity": 0,
+      "published": true,
+      "visits": 2,
+      "search_name": "notebook orion basico"
+    }
+  ],
+  "product_image": [
+    {
+      "id": 101,
+      "product_id": 1,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": false,
+      "source": "COLLECTION"
+    },
+    {
+      "id": 109,
+      "product_id": 1,
+      "url": "/assets/Images_Banner/banner_img 2.webp",
+      "display_order": 1,
+      "is_primary": false,
+      "source": "COLLECTION"
+    },
+    {
+      "id": 301,
+      "product_id": 7,
+      "url": "/assets/Images_Banner/banner_img 3.webp",
+      "display_order": 0,
+      "is_primary": false,
+      "source": "COLLECTION"
+    },
+    {
+      "id": 501,
+      "product_id": 35,
+      "url": "/assets/Images_Banner/banner_img 4.webp",
+      "display_order": 0,
+      "is_primary": false,
+      "source": "COLLECTION"
+    },
+    {
+      "id": 901,
+      "product_id": 50,
+      "url": "/assets/Images_Banner/banner_img 5.webp",
+      "display_order": 0,
+      "is_primary": false,
+      "source": "COLLECTION"
+    },
+    {
+      "id": 902,
+      "product_id": 1,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 2,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 903,
+      "product_id": 7,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 1,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 904,
+      "product_id": 21,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 905,
+      "product_id": 35,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 1,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 906,
+      "product_id": 50,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 1,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 907,
+      "product_id": 77,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 908,
+      "product_id": 90,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 909,
+      "product_id": 99,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 910,
+      "product_id": 9001,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 911,
+      "product_id": 9002,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 912,
+      "product_id": 9003,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    },
+    {
+      "id": 913,
+      "product_id": 9004,
+      "url": "/assets/Images_Banner/banner_img.webp",
+      "display_order": 0,
+      "is_primary": true,
+      "source": "PRIMARY"
+    }
+  ],
+  "editorial_collection": [
+    {
+      "key": "destaque-ninja",
+      "title": "DESTAQUE NINJA",
+      "active": true
+    },
+    {
+      "key": "segue-a-call",
+      "title": "#SEGUE A CALL",
+      "active": true
+    }
+  ],
+  "editorial_collection_product": [
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 1,
+      "display_order": 2
+    },
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 21,
+      "display_order": 1
+    },
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 35,
+      "display_order": 5
+    },
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 50,
+      "display_order": 4
+    },
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 7,
+      "display_order": 7
+    },
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 77,
+      "display_order": 0
+    },
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 90,
+      "display_order": 3
+    },
+    {
+      "collection_key": "destaque-ninja",
+      "product_id": 99,
+      "display_order": 6
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 1,
+      "display_order": 0
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 21,
+      "display_order": 2
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 35,
+      "display_order": 3
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 50,
+      "display_order": 4
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 7,
+      "display_order": 1
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 77,
+      "display_order": 5
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 90,
+      "display_order": 6
+    },
+    {
+      "collection_key": "segue-a-call",
+      "product_id": 99,
+      "display_order": 7
+    }
+  ]
+}
