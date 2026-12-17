@@ -11,7 +11,7 @@ public final class PhysicalModelDatabase {
 
     public static boolean accepts(Environment environment, String url, String user) {
         String target = environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216");
-        if (!java.util.Set.of("kabum_physical_20261216", "kabum_commercial_20261217").contains(target)) return false;
+        if (!java.util.Set.of("kabum_physical_20261216", "kabum_commercial_20261217", "kabum_populated_20261217").contains(target)) return false;
         return requested(environment) && "kabum_test".equals(user)
             && (("jdbc:postgresql://127.0.0.1:5434/" + target).equals(url)
                 || ("jdbc:postgresql://127.0.0.1:5434/" + target + "?sslmode=disable").equals(url));

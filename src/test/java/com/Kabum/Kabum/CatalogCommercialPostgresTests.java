@@ -31,7 +31,7 @@ class CatalogCommercialPostgresTests {
 
     private Connection owner() throws Exception {
         String target = environment.getRequiredProperty("kabum.catalog.physical-database");
-        assertEquals("kabum_commercial_20261217", target);
+        assertTrue(java.util.Set.of("kabum_commercial_20261217", "kabum_populated_20261217").contains(target));
         Connection connection = DriverManager.getConnection(System.getenv("KABUM_TEST_DB_URL"), "catalog_lab_owner", environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
         try (var statement = connection.createStatement(); var rows = statement.executeQuery("SELECT current_database(),inet_server_port(),(SELECT system_identifier::text FROM pg_control_system())")) {
             assertTrue(rows.next()); assertEquals(target, rows.getString(1)); assertEquals(5434, rows.getInt(2)); assertEquals("7713353416774040604", rows.getString(3));
