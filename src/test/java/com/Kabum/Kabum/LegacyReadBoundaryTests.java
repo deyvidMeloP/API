@@ -3,6 +3,7 @@ package com.Kabum.Kabum;
 import com.Kabum.Kabum.Controller.ProductController;
 import com.Kabum.Kabum.Controller.ProductVisitController;
 import com.Kabum.Kabum.Repository.ProductRepo;
+import com.Kabum.Kabum.Repository.ProductVisitRepository;
 import com.Kabum.Kabum.Service.ProductService;
 import com.Kabum.Kabum.Service.ProductVisitService;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ class LegacyReadBoundaryTests {
     @Import({ProductController.class, ProductService.class, ProductVisitController.class, ProductVisitService.class})
     static class LocalConfiguration {
         @Bean ProductRepo productRepo() { return mock(ProductRepo.class); }
+        @Bean ProductVisitRepository visits() { return mock(ProductVisitRepository.class); }
     }
 
     @Configuration
@@ -63,7 +65,7 @@ class LegacyReadBoundaryTests {
             for (String endpoint : new String[]{"products", "images", "brands", "departments", "section", "subsection", "categories", "productCategory"}) {
                 mvc.perform(get("/api/" + endpoint)).andExpect(status().isOk()).andExpect(content().json("[]"));
             }
-            when(context.getBean(ProductRepo.class).incrementVisits(7)).thenReturn(1);
+            when(context.getBean(ProductVisitRepository.class).incrementVisits(7)).thenReturn(1);
             mvc.perform(post("/api/products/7/visits")).andExpect(status().isNoContent());
         }
     }
@@ -78,7 +80,8 @@ class LegacyReadBoundaryTests {
             context.refresh();
             assertTrue(context.getBeansOfType(ProductController.class).isEmpty());
             assertTrue(context.getBeansOfType(ProductService.class).isEmpty());
-            var repository = context.getBean(ProductRepo.class);
+            var repository = context.getBean(ProductVisitRepository.class);
+            var reads = context.getBean(ProductRepo.class);
             var mvc = MockMvcBuilders.webAppContextSetup(context).build();
             mvc.perform(get("/api/" + endpoint)).andExpect(status().isNotFound());
             verifyNoInteractions(repository);
@@ -86,6 +89,7 @@ class LegacyReadBoundaryTests {
             mvc.perform(post("/api/products/7/visits")).andExpect(status().isNoContent()).andExpect(content().string(""));
             verify(repository).incrementVisits(7);
             verifyNoMoreInteractions(repository);
+            verifyNoInteractions(reads);
         }
     }
 

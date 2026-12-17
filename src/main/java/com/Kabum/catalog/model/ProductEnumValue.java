@@ -6,7 +6,7 @@ import lombok.*;
 
 @Entity @Table(name = "product_attribute_enum", schema = "catalog") @Getter @NoArgsConstructor public class ProductEnumValue {
     @EmbeddedId private Key id;
-    @ManyToOne(fetch = FetchType.LAZY) @MapsId("productId") @JoinColumn(name = "product_id") private com.Kabum.Kabum.Entity.Product product;
+    @ManyToOne(fetch = FetchType.LAZY) @MapsId("productId") @JoinColumn(name = "product_id") private CatalogProduct product;
     @ManyToOne(fetch = FetchType.LAZY) @MapsId("attributeId") @JoinColumn(name = "attribute_id") private AttributeDefinition attribute;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumns( {
         @JoinColumn(name = "attribute_id", referencedColumnName = "attribute_id", insertable = false, updatable = false), @JoinColumn(name = "option_id", referencedColumnName = "id", insertable = false, updatable = false)

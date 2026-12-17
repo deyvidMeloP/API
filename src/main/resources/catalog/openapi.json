@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Kabum catalog API",
-    "version": "0.3.0-experimental",
+    "version": "0.4.0-experimental",
     "description": "Read-only catalog implementation. Explicit experimental opt-in on isolated PostgreSQL 5434. Legacy endpoints and atomic visits remain available."
   },
   "servers": [
@@ -1150,9 +1150,10 @@
           },
           "visits": {
             "type": "integer",
-            "format": "int32",
+            "format": "int64",
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 9007199254740991,
+            "description": "Atomic nonnegative counter within the JavaScript safe integer range."
           },
           "primaryCategory": {
             "$ref": "#/components/schemas/CategorySummary"

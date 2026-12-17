@@ -1,6 +1,8 @@
 package com.Kabum.Kabum.Entity;
 
 import jakarta.persistence.Entity;
+import java.math.BigDecimal;
+import org.hibernate.annotations.Immutable;
 
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
@@ -12,6 +14,7 @@ import lombok.AllArgsConstructor;
 
 
 @Entity
+@Immutable
 @Data
 @Table(name = "product")
 @NoArgsConstructor
@@ -27,13 +30,13 @@ public class Product {
     private String name_Product;
 
     @Column(name = "price")
-    private Double price;
+    private BigDecimal price;
 
     @Column(name = "stock_quantity")
     private Integer stock_Quantity;
     
     @Column(name = "discount")
-    private Double discount;
+    private BigDecimal discount;
     
     @Column(name = "maker")
     private String maker;
@@ -45,7 +48,7 @@ public class Product {
     private String imageUrl;
     
     @Column(name = "visits_product")
-    private Integer visits = 0;
+    private Long visits = 0L;
     
     @Column(name = "sc_id")
     private int scId;
@@ -62,7 +65,7 @@ public class Product {
         return name_Product;
     }
     
-    public Double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
     
@@ -70,7 +73,7 @@ public class Product {
         return stock_Quantity;
     }
 
-    public Double getDiscount() {
+    public BigDecimal getDiscount() {
         return discount;
     }
     
@@ -86,7 +89,7 @@ public class Product {
         return imageUrl;
     }
     
-    public int getVisits() {
+    public long getVisits() {
         return visits == null ? 0 : visits;
     }
     

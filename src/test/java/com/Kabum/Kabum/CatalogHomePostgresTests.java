@@ -28,7 +28,7 @@ class CatalogHomePostgresTests {
 
     @BeforeEach void isolatedDestination() {
         assertEquals(5434,jdbc.queryForObject("SELECT inet_server_port()",Integer.class));
-        assertEquals("kabum_test",jdbc.queryForObject("SELECT current_database()",String.class));
+        assertEquals("kabum_physical_20261216",jdbc.queryForObject("SELECT current_database()",String.class));
         assertEquals("kabum_catalog_model_20261128",jdbc.queryForObject("SELECT current_setting('cluster_name')",String.class));
         assertEquals("validate",environment.getProperty("spring.jpa.hibernate.ddl-auto"));
         assertEquals("never",environment.getProperty("spring.sql.init.mode"));
@@ -47,9 +47,9 @@ class CatalogHomePostgresTests {
     }
 
     private Connection owner() throws SQLException {
-        Connection connection=DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_test","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        Connection connection=DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
         try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT current_database(),inet_server_port(),current_setting('cluster_name')")) {
-            assertTrue(rows.next());assertEquals("kabum_test",rows.getString(1));assertEquals(5434,rows.getInt(2));assertEquals("kabum_catalog_model_20261128",rows.getString(3));
+            assertTrue(rows.next());assertEquals("kabum_physical_20261216",rows.getString(1));assertEquals(5434,rows.getInt(2));assertEquals("kabum_catalog_model_20261128",rows.getString(3));
         }
         return connection;
     }
@@ -110,9 +110,9 @@ class CatalogHomePostgresTests {
     }
 
     @Test void readsNeverRecordVisits() {
-        var before=jdbc.queryForList("SELECT id_product,visits_product FROM public.product ORDER BY id_product");
+        var before=jdbc.queryForList("SELECT id,visits FROM catalog.product ORDER BY id");
         get("/api/catalog/showcases/segue-a-call",200);get("/api/catalog/showcases/most-visited",200);get("/api/catalog/manufacturers",200);
-        assertEquals(before,jdbc.queryForList("SELECT id_product,visits_product FROM public.product ORDER BY id_product"));
+        assertEquals(before,jdbc.queryForList("SELECT id,visits FROM catalog.product ORDER BY id"));
     }
 
     @Test void runtimeCannotChangeEditorialSelection() {
@@ -134,10 +134,10 @@ class CatalogHomePostgresTests {
     @Test void unpublishedProductsStayExcluded() throws Exception {
         try(var connection=owner()) {
             try {
-                try(var statement=connection.createStatement()){statement.executeUpdate("UPDATE catalog.product_metadata SET published=false WHERE id=1");}
+                try(var statement=connection.createStatement()){statement.executeUpdate("UPDATE catalog.product SET published=false WHERE id=1");}
                 assertFalse(ids(get("/api/catalog/showcases/segue-a-call",200).get("products")).contains(1));
             } finally {
-                try(var statement=connection.createStatement()){statement.executeUpdate("UPDATE catalog.product_metadata SET published=true WHERE id=1");}
+                try(var statement=connection.createStatement()){statement.executeUpdate("UPDATE catalog.product SET published=true WHERE id=1");}
             }
         }
     }

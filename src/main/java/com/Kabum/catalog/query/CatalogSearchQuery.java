@@ -81,7 +81,7 @@ final class CatalogSearchQuery {
             else {
                 manufacturerMatches = true;
                 parameters.addValue("maker" + i, ids, Types.ARRAY);
-                matches.add("(" + name + " OR pm.manufacturer_id=ANY(CAST(:maker" + i + " AS integer[])))");
+                matches.add("(" + name + " OR p.manufacturer_id=ANY(CAST(:maker" + i + " AS integer[])))");
             }
         }
     }
@@ -89,13 +89,13 @@ final class CatalogSearchQuery {
     MapSqlParameterSource parameters() { return parameters; }
 
     String from() {
-        return " FROM public.product p JOIN catalog.product_metadata pm ON pm.id=p.id_product"
-            + " JOIN catalog.product_category principal ON principal.product_id=p.id_product AND principal.is_primary";
+        return " FROM catalog.product p"
+            + " JOIN catalog.product_category principal ON principal.product_id=p.id AND principal.is_primary";
     }
 
     String eligibility() {
-        String scope = filter.categoryId() == null ? "" : " AND EXISTS(SELECT 1 FROM catalog.product_category pc WHERE pc.product_id=p.id_product AND pc.category_id=ANY(CAST(:scopeCategories AS integer[])))";
-        return "pm.published AND principal.category_id=ANY(CAST(:visibleCategories AS integer[]))" + scope;
+        String scope = filter.categoryId() == null ? "" : " AND EXISTS(SELECT 1 FROM catalog.product_category pc WHERE pc.product_id=p.id AND pc.category_id=ANY(CAST(:scopeCategories AS integer[])))";
+        return "p.published AND principal.category_id=ANY(CAST(:visibleCategories AS integer[]))" + scope;
     }
 
     String textPredicate() { return matches.isEmpty() ? "TRUE" : String.join(" AND ", matches); }

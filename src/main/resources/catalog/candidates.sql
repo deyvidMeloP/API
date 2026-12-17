@@ -1,8 +1,6 @@
 WITH base AS NOT MATERIALIZED (
- SELECT p.id_product AS id,pm.manufacturer_id,
- CASE WHEN p.price>=0 AND p.price<'Infinity'::float8 AND coalesce(p.discount,0) BETWEEN 0 AND 100
- THEN round(p.price::numeric*(1-coalesce(p.discount,0)::numeric/100),2) END AS advertised_price,
- p.visits_product AS visits,$searchName AS search_name
+ SELECT p.id,p.manufacturer_id,p.advertised_price,
+ p.visits,$searchName AS search_name
  $from
  WHERE $eligibility AND $textPredicate
  $availability

@@ -21,7 +21,7 @@ public final class CatalogDtos {
     public record Manufacturer(int id, String name, String slug, String logoUrl, String secondaryLogoUrl) {
     }
 
-    public record ProductCard(int id, String name, String canonicalSlug, String imageUrl, Price basePrice, Price advertisedPrice, String availability, Integer stockQuantity, Manufacturer manufacturer, int visits, CategorySummary primaryCategory) {
+    public record ProductCard(int id, String name, String canonicalSlug, String imageUrl, Price basePrice, Price advertisedPrice, String availability, Integer stockQuantity, Manufacturer manufacturer, long visits, CategorySummary primaryCategory) {
     }
 
     public record ProductImage(Integer id, String url, int order, String source) {

@@ -1,7 +1,7 @@
 package com.Kabum.Kabum;
 
 import com.Kabum.Kabum.Controller.ProductVisitController;
-import com.Kabum.Kabum.Repository.ProductRepo;
+import com.Kabum.Kabum.Repository.ProductVisitRepository;
 import com.Kabum.Kabum.Service.ProductVisitService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,12 +13,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** No Spring context or database: standalone MVC, real service, mocked repository. */
 class VisitsTests {
-    private ProductRepo repository;
+    private ProductVisitRepository repository;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        repository = mock(ProductRepo.class);
+        repository = mock(ProductVisitRepository.class);
         ProductVisitService service = new ProductVisitService(repository);
         ProductVisitController controller = new ProductVisitController(service);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();

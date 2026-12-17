@@ -33,7 +33,7 @@ class CatalogSearchOptimizationTests {
     @BeforeEach void destination() {
         var jdbc = new NamedParameterJdbcTemplate(source).getJdbcTemplate();
         assertEquals(5434,jdbc.queryForObject("SELECT inet_server_port()",Integer.class));
-        assertEquals("kabum_test",jdbc.queryForObject("SELECT current_database()",String.class));
+        assertEquals("kabum_physical_20261216",jdbc.queryForObject("SELECT current_database()",String.class));
         assertEquals("kabum_catalog_model_20261128",jdbc.queryForObject("SELECT current_setting('cluster_name')",String.class));
         assertEquals("validate",environment.getProperty("spring.jpa.hibernate.ddl-auto"));
     }
@@ -45,9 +45,9 @@ class CatalogSearchOptimizationTests {
     }
 
     private Connection owner() throws SQLException {
-        var connection = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_test","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        var connection = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
         try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT inet_server_port(),current_database(),current_setting('cluster_name')")) {
-            assertTrue(rows.next());assertEquals(5434,rows.getInt(1));assertEquals("kabum_test",rows.getString(2));assertEquals("kabum_catalog_model_20261128",rows.getString(3));
+            assertTrue(rows.next());assertEquals(5434,rows.getInt(1));assertEquals("kabum_physical_20261216",rows.getString(2));assertEquals("kabum_catalog_model_20261128",rows.getString(3));
         }
         return connection;
     }
@@ -92,25 +92,25 @@ class CatalogSearchOptimizationTests {
 
     @Test void storedNamesMatchNormalizationAndAreGenerated() {
         var jdbc=new NamedParameterJdbcTemplate(source).getJdbcTemplate();
-        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM public.product WHERE search_name IS DISTINCT FROM catalog.search_normalize(name_product)",Integer.class));
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM catalog.product WHERE search_name IS DISTINCT FROM catalog.search_normalize(name)",Integer.class));
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM catalog.manufacturer WHERE search_name IS DISTINCT FROM catalog.search_normalize(name)",Integer.class));
-        assertEquals(2,jdbc.queryForObject("SELECT count(*) FROM pg_attribute WHERE attgenerated='s' AND attname='search_name' AND attrelid IN('public.product'::regclass,'catalog.manufacturer'::regclass)",Integer.class));
+        assertEquals(2,jdbc.queryForObject("SELECT count(*) FROM pg_attribute WHERE attgenerated='s' AND attname='search_name' AND attrelid IN('catalog.product'::regclass,'catalog.manufacturer'::regclass)",Integer.class));
     }
 
     @Test void insertedNameIsNormalizedAndRollbackRemovesIt() throws Exception {
         try(var connection=owner()) {
             connection.setAutoCommit(false);
-            try(var statement=connection.prepareStatement("INSERT INTO public.product(id_product,name_product,price) VALUES(8800101,?,9.99) RETURNING search_name")) {
+            try(var statement=connection.prepareStatement("INSERT INTO catalog.product(id,name,base_price,slug) VALUES(8800101,?,9.99,'normalization-test') RETURNING search_name")) {
                 statement.setString(1,"ÓRION  東京 😀 50%_!");
                 try(var rows=statement.executeQuery()) { assertTrue(rows.next());assertEquals("orion 東京 😀 50%_!",rows.getString(1)); }
             } finally { connection.rollback(); }
-            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT count(*) FROM public.product WHERE id_product=8800101")) {assertTrue(rows.next());assertEquals(0,rows.getInt(1));}
+            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT count(*) FROM catalog.product WHERE id=8800101")) {assertTrue(rows.next());assertEquals(0,rows.getInt(1));}
         }
     }
 
     @Test void ownerCannotOverrideDerivedName() throws Exception {
         try(var connection=owner();var statement=connection.createStatement()) {
-            SQLException error=assertThrows(SQLException.class,()->statement.executeUpdate("UPDATE public.product SET search_name='divergente' WHERE id_product=1"));
+            SQLException error=assertThrows(SQLException.class,()->statement.executeUpdate("UPDATE catalog.product SET search_name='divergente' WHERE id=1"));
             assertEquals("428C9",error.getSQLState());
         }
     }
@@ -118,16 +118,16 @@ class CatalogSearchOptimizationTests {
     @Test void changedNameAndManufacturerBecomeSearchableWithoutDualWrite() throws Exception {
         try(var connection=owner()) {
             String name,maker;
-            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT p.name_product,m.name FROM public.product p JOIN catalog.manufacturer m ON m.id=5 WHERE p.id_product=1")) {assertTrue(rows.next());name=rows.getString(1);maker=rows.getString(2);}
+            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT p.name,m.name FROM catalog.product p JOIN catalog.manufacturer m ON m.id=5 WHERE p.id=1")) {assertTrue(rows.next());name=rows.getString(1);maker=rows.getString(2);}
             try {
-                try(var statement=connection.prepareStatement("UPDATE public.product SET name_product=? WHERE id_product=1")) {statement.setString(1,"Optimizado Órion_%! 東京 😀");statement.executeUpdate();}
+                try(var statement=connection.prepareStatement("UPDATE catalog.product SET name=? WHERE id=1")) {statement.setString(1,"Optimizado Órion_%! 東京 😀");statement.executeUpdate();}
                 try(var statement=connection.prepareStatement("UPDATE catalog.manufacturer SET name=? WHERE id=5")) {statement.setString(1,"Marca Renovada 東京");statement.executeUpdate();}
                 var page=service.search(parser.parse(parameters("q","Optimizado orion_%! 東京 😀")),true);
                 assertEquals(List.of(1),page.content().stream().map(value->value.id()).toList());
                 var suggestions=service.suggestions(parser.suggestions(parameters("q","Renovada 東京")));
                 assertEquals(List.of(1,35,77,90),suggestions.stream().map(value->value.id()).toList());
             } finally {
-                try(var statement=connection.prepareStatement("UPDATE public.product SET name_product=? WHERE id_product=1")) {statement.setString(1,name);statement.executeUpdate();}
+                try(var statement=connection.prepareStatement("UPDATE catalog.product SET name=? WHERE id=1")) {statement.setString(1,name);statement.executeUpdate();}
                 try(var statement=connection.prepareStatement("UPDATE catalog.manufacturer SET name=? WHERE id=5")) {statement.setString(1,maker);statement.executeUpdate();}
             }
         }
@@ -135,11 +135,11 @@ class CatalogSearchOptimizationTests {
 
     @Test void hydrationAndAggregatesShareRepeatableReadSnapshot() throws Exception {
         try(var connection=owner()) {
-            Double original;
-            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT price FROM public.product WHERE id_product=1")) {assertTrue(rows.next());original=(Double)rows.getObject(1);}
+            java.math.BigDecimal original;
+            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT base_price FROM catalog.product WHERE id=1")) {assertTrue(rows.next());original=rows.getBigDecimal(1);}
             var jdbc=new TraceJdbc(source);
             jdbc.afterCandidates=()->{
-                try(var statement=connection.createStatement()){statement.executeUpdate("UPDATE public.product SET price=999.99 WHERE id_product=1");}
+                try(var statement=connection.createStatement()){statement.executeUpdate("UPDATE catalog.product SET base_price=999.99 WHERE id=1");}
                 catch(SQLException error){throw new IllegalStateException(error);}
             };
             try {
@@ -149,16 +149,16 @@ class CatalogSearchOptimizationTests {
                 assertEquals("178.99",page.priceBounds().minimum());
                 assertEquals("894.99",service.detail(1).product().advertisedPrice().amount());
             } finally {
-                try(var statement=connection.prepareStatement("UPDATE public.product SET price=? WHERE id_product=1")) {statement.setObject(1,original);statement.executeUpdate();}
+                try(var statement=connection.prepareStatement("UPDATE catalog.product SET base_price=? WHERE id=1")) {statement.setObject(1,original);statement.executeUpdate();}
             }
         }
     }
 
     @Test void queryAndSuggestionDoNotWriteVisits() {
         var jdbc=new NamedParameterJdbcTemplate(source).getJdbcTemplate();
-        Integer before=jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=1",Integer.class);
+        Integer before=jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=1",Integer.class);
         service.search(parser.parse(parameters("q","Aurora")),true);
         service.suggestions(parser.suggestions(parameters("q","Aurora")));
-        assertEquals(before,jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=1",Integer.class));
+        assertEquals(before,jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=1",Integer.class));
     }
 }

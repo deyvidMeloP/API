@@ -109,9 +109,9 @@ public class CatalogQueryRepository {
         for (int rank = 0; rank < 5 && ids.size() < filter.size(); rank++) {
             if (!query.possibleBucket(rank)) continue;
             query.parameters().addValue("remaining", filter.size() - ids.size());
-            ids.addAll(jdbc.query("SELECT p.id_product" + query.from() + " WHERE " + query.eligibility()
-                + " AND (" + query.bucket(rank) + ") ORDER BY p.id_product LIMIT :remaining",
-                query.parameters(), (rs, n) -> rs.getInt("id_product")));
+            ids.addAll(jdbc.query("SELECT p.id" + query.from() + " WHERE " + query.eligibility()
+                + " AND (" + query.bucket(rank) + ") ORDER BY p.id LIMIT :remaining",
+                query.parameters(), (rs, n) -> rs.getInt("id")));
         }
         return hydrate(ids);
     }
@@ -167,7 +167,7 @@ public class CatalogQueryRepository {
             case "price_asc" -> "filtered.advertised_price ASC NULLS LAST,filtered.id";
             case "price_desc" -> "filtered.advertised_price DESC NULLS LAST,filtered.id";
             case "relevance" -> "text_rank,filtered.id";
-            case "visits_desc" -> "coalesce(filtered.visits,0) DESC,filtered.id";
+            case "visits_desc" -> "filtered.visits DESC,filtered.id";
             default -> "filtered.id";
         };
     }
@@ -184,15 +184,15 @@ public class CatalogQueryRepository {
     }
 
     public List<ProductCard> related(int id, int limit) {
-        return jdbc.query(cardSelect("catalog.product") + " JOIN catalog.related_products(:id,:limit) related ON related.product_id=c.id ORDER BY coalesce(c.visits,0) DESC,c.id", Map.of("id", id, "limit", limit), (rs, n) -> card(rs));
+        return jdbc.query(cardSelect("catalog.product") + " JOIN catalog.related_products(:id,:limit) related ON related.product_id=c.id ORDER BY c.visits DESC,c.id", Map.of("id", id, "limit", limit), (rs, n) -> card(rs));
     }
 
     public String description(int id) {
-        return jdbc.queryForObject("SELECT description FROM catalog.product_metadata WHERE id=:id", Map.of("id", id), String.class);
+        return jdbc.queryForObject("SELECT description FROM catalog.product WHERE id=:id", Map.of("id", id), String.class);
     }
 
     public List<ProductImage> images(int id) {
-        return jdbc.query("SELECT * FROM catalog.product_image WHERE product_id=:id ORDER BY display_order,id", Map.of("id", id), (rs, n) -> new ProductImage(rs.getInt("id"), rs.getString("url"), rs.getInt("display_order"), "COLLECTION"));
+        return jdbc.query("SELECT * FROM catalog.product_image WHERE product_id=:id AND source='COLLECTION' ORDER BY display_order,id", Map.of("id", id), (rs, n) -> new ProductImage(rs.getInt("id"), rs.getString("url"), rs.getInt("display_order"), "COLLECTION"));
     }
 
     public List<CategorySummary> classifications(int id) {
@@ -223,14 +223,14 @@ public class CatalogQueryRepository {
     }
 
     private String cardSelect(String source) {
-        return "SELECT c.*,m.name AS manufacturer_name,m.slug AS manufacturer_slug,m.logo_url,m.secondary_logo_url,k.id AS category_id,k.name AS category_name,k.slug AS category_slug,k.parent_id AS category_parent_id,k.display_order AS category_display_order,k.image_url AS category_image_url FROM " + source + " c LEFT JOIN catalog.manufacturer m ON m.id=c.manufacturer_id JOIN catalog.product_category principal ON principal.product_id=c.id AND principal.is_primary JOIN catalog.category k ON k.id=principal.category_id JOIN catalog.category_path cp ON cp.id=k.id";
+        return "SELECT c.*,(SELECT url FROM catalog.product_image image WHERE image.product_id=c.id AND image.is_primary) AS image_url,m.name AS manufacturer_name,m.slug AS manufacturer_slug,m.logo_url,m.secondary_logo_url,k.id AS category_id,k.name AS category_name,k.slug AS category_slug,k.parent_id AS category_parent_id,k.display_order AS category_display_order,k.image_url AS category_image_url FROM " + source + " c LEFT JOIN catalog.manufacturer m ON m.id=c.manufacturer_id JOIN catalog.product_category principal ON principal.product_id=c.id AND principal.is_primary JOIN catalog.category k ON k.id=principal.category_id JOIN catalog.category_path cp ON cp.id=k.id";
     }
     private ProductCard card(ResultSet rs) throws SQLException {
         Integer maker =(Integer) rs.getObject("manufacturer_id");
         Manufacturer manufacturer = maker == null ? null : new Manufacturer(maker, rs.getString("manufacturer_name"), rs.getString("manufacturer_slug"), rs.getString("logo_url"), rs.getString("secondary_logo_url"));
         Integer stock =(Integer) rs.getObject("stock_quantity");
         String availability = stock == null ? "unknown" : stock> 0 ? "in-stock" : "out-of-stock";
-        return new ProductCard(rs.getInt("id"), rs.getString("name"), "product-" + rs.getInt("id"), rs.getString("image_url"), new Price(decimal(rs, "base_price"), "BRL", "BASE", decimal(rs, "discount_percent")), new Price(decimal(rs, "advertised_price"), "BRL", "ADVERTISED_CASH", decimal(rs, "discount_percent")), availability, stock, manufacturer, rs.getInt("visits"), category(rs, "category_"));
+        return new ProductCard(rs.getInt("id"), rs.getString("name"), rs.getString("slug"), rs.getString("image_url"), new Price(decimal(rs, "base_price"), "BRL", "BASE", decimal(rs, "discount_percent")), new Price(decimal(rs, "advertised_price"), "BRL", "ADVERTISED_CASH", decimal(rs, "discount_percent")), availability, stock, manufacturer, rs.getLong("visits"), category(rs, "category_"));
     }
     private CategorySummary category(ResultSet rs, String prefix) throws SQLException {
         return new CategorySummary(rs.getInt(prefix + "id"), rs.getString(prefix + "name"), rs.getString(prefix + "slug"), (Integer) rs.getObject(prefix + "parent_id"), rs.getInt(prefix + "display_order"), rs.getString(prefix + "image_url"));
@@ -238,7 +238,8 @@ public class CatalogQueryRepository {
     private String decimal(ResultSet rs, String column) throws SQLException {
         String value = rs.getString(column);
         if (value == null || Set.of("NaN", "Infinity", "-Infinity").contains(value)) return null;
-        return new BigDecimal(value).toPlainString();
+        BigDecimal decimal = new BigDecimal(value);
+        return Set.of("base_price", "discount_percent").contains(column) ? decimal.stripTrailingZeros().toPlainString() : decimal.toPlainString();
     }
 
     private String array(List<Integer> ids) {

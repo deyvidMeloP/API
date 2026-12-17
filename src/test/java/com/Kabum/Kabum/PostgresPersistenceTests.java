@@ -157,7 +157,7 @@ class PostgresPersistenceTests {
         try {
             Product row = products.findById(9901).orElseThrow();
             assertEquals("Teste Café 50% / 東京 😀", row.getName_Product());
-            assertEquals(1234.56, row.getPrice(), 0.000000001);
+            assertEquals(0, new java.math.BigDecimal("1234.56").compareTo(row.getPrice()));
             assertEquals(7.25, row.getDiscount());
             assertEquals(3, row.getStock_Quantity());
             assertNull(row.getMaker());
@@ -221,7 +221,7 @@ class PostgresPersistenceTests {
 
     @Test
     void floatingPointMappingKeepsCurrentValuesButIsNotExactDecimalArithmetic() {
-        assertEquals(1234.56, products.findById(7).orElseThrow().getPrice(), 0.000000001);
+        assertEquals(0, new java.math.BigDecimal("1234.56").compareTo(products.findById(7).orElseThrow().getPrice()));
         assertFalse(jdbc.queryForObject("select (0.1::double precision+0.2::double precision)=0.3::double precision", Boolean.class));
     }
 
@@ -237,7 +237,7 @@ class PostgresPersistenceTests {
         assertFalse(jdbc.queryForObject("select has_table_privilege(current_user,'product','INSERT') or has_table_privilege(current_user,'product','DELETE') or has_table_privilege(current_user,'product','TRUNCATE')", Boolean.class));
         assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.update("update product set price=0 where id_product=1"));
         assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.execute("create table forbidden_fixture (id integer)"));
-        assertThrows(org.springframework.dao.DataAccessException.class, () -> products.saveAndFlush(new Product(9904, "Forbidden fixture", 1.0, 1, 0.0, "Fixture", "Fixture", "", 0, 10, 101)));
+        assertThrows(org.springframework.dao.DataAccessException.class, () -> products.saveAndFlush(new Product(9904, "Forbidden fixture", java.math.BigDecimal.ONE, 1, java.math.BigDecimal.ZERO, "Fixture", "Fixture", "", 0L, 10, 101)));
         assertFalse(products.existsById(9904));
     }
 

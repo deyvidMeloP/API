@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
         assertEquals(5434, jdbc.queryForObject("SELECT inet_server_port()", Integer.class));
         assertEquals("127.0.0.1", jdbc.queryForObject("SELECT host(inet_server_addr())", String.class));
         assertEquals("kabum_catalog_model_20261128", jdbc.queryForObject("SELECT current_setting('cluster_name')", String.class));
-        assertEquals("kabum_test", jdbc.queryForObject("SELECT current_database()", String.class));
+        assertEquals("kabum_physical_20261216", jdbc.queryForObject("SELECT current_database()", String.class));
         assertEquals("kabum_test", jdbc.queryForObject("SELECT current_user", String.class));
         assertEquals("validate", environment.getProperty("spring.jpa.hibernate.ddl-auto"));
         assertEquals("never", environment.getProperty("spring.sql.init.mode"));
@@ -54,10 +54,10 @@ import static org.junit.jupiter.api.Assertions.*;
         return result;
     }
     private Connection owner() throws SQLException {
-        Connection c = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_test", "catalog_lab_owner", environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        Connection c = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216", "catalog_lab_owner", environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
         try(var s = c.createStatement(); var r = s.executeQuery("SELECT current_database(),current_user,current_setting('cluster_name'),inet_server_port()")) {
             assertTrue(r.next());
-            assertEquals("kabum_test", r.getString(1));
+            assertEquals("kabum_physical_20261216", r.getString(1));
             assertEquals("catalog_lab_owner", r.getString(2));
             assertEquals("kabum_catalog_model_20261128", r.getString(3));
             assertEquals(5434, r.getInt(4));
@@ -258,7 +258,7 @@ import static org.junit.jupiter.api.Assertions.*;
             try(var s = c.createStatement()) {
                 s.execute("UPDATE catalog.category SET active=false WHERE id=100");
                 assertEquals(0, scalar(s, "SELECT count(*) FROM catalog.matching_products(NULL) WHERE product_id=1"));
-                assertEquals(1, scalar(s, "SELECT count(*) FROM public.product WHERE id_product=1"));
+                assertEquals(1, scalar(s, "SELECT count(*) FROM catalog.product WHERE id=1"));
             }
             finally {
                 c.rollback();
@@ -279,16 +279,16 @@ import static org.junit.jupiter.api.Assertions.*;
     }
     @Test void runtimeCannotWriteCatalogOrPrices() {
         assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.update("UPDATE catalog.category SET name='x' WHERE id=110"));
-        assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.update("UPDATE public.product SET price=0 WHERE id_product=1"));
+        assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.update("UPDATE catalog.product SET base_price=0 WHERE id=1"));
         assertThrows(org.springframework.dao.DataAccessException.class, () -> jdbc.execute("CREATE TEMP TABLE forbidden(id int)"));
     }
     @Test void getsDoNotIncrementAndPostUsesSameCanonicalCounter() throws Exception {
-        int before = jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=1", Integer.class);
+        int before = jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=1", Integer.class);
         try {
             get("/api/catalog/products/1");
             get("/api/catalog/products/1/related");
             search("categoryId", "110");
-            assertEquals(before, jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=1", Integer.class));
+            assertEquals(before, jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=1", Integer.class));
             assertEquals(204, http.postForEntity("/api/products/1/visits", null, Void.class).getStatusCode().value());
             assertEquals(before + 1, get("/api/catalog/products/1").get("product").get("visits").asInt());
         }
@@ -297,13 +297,13 @@ import static org.junit.jupiter.api.Assertions.*;
         }
     }
     @Test void concurrentVisitsRemainAtomic() throws Exception {
-        int before = jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=9001", Integer.class);
+        int before = jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=9001", Integer.class);
         var pool = Executors.newFixedThreadPool(10);
         try {
             List<Callable<Integer>> work = new ArrayList<>();
             for (int i = 0; i < 50; i ++) work.add(() -> http.postForEntity("/api/products/9001/visits", null, Void.class).getStatusCode().value());
             for (var response : pool.invokeAll(work)) assertEquals(204, response.get());
-            assertEquals(before + 50, jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=9001", Integer.class));
+            assertEquals(before + 50, jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=9001", Integer.class));
             assertEquals(before + 50, get("/api/catalog/products/9001").get("product").get("visits").asInt());
         }
         finally {
@@ -318,7 +318,7 @@ import static org.junit.jupiter.api.Assertions.*;
         }
     }
     private void restoreVisits(int id, int value) throws Exception {
-        try(Connection c = owner(); var s = c.prepareStatement("UPDATE public.product SET visits_product=? WHERE id_product=?")) {
+        try(Connection c = owner(); var s = c.prepareStatement("UPDATE catalog.product SET visits=? WHERE id=?")) {
             s.setInt(1, value);
             s.setInt(2, id);
             assertEquals(1, s.executeUpdate());
@@ -332,8 +332,8 @@ import static org.junit.jupiter.api.Assertions.*;
     void jpaRelationshipsUseCanonicalProductAndTypedOption() {
         var transaction = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
         transaction.executeWithoutResult(status -> {
-            var metadata = entityManager.find(com.Kabum.catalog.model.CatalogProductMetadata.class, 1);
-            assertEquals(1, metadata.getProduct().getIdProduct());
+            var metadata = entityManager.find(com.Kabum.catalog.model.CatalogProduct.class, 1);
+            assertEquals(1, metadata.getId());
             assertEquals("Aurora", metadata.getManufacturer().getName());
             var value = entityManager.find(com.Kabum.catalog.model.ProductEnumValue.class,
                 new com.Kabum.catalog.model.ProductEnumValue.Key(1, 20, 201));
@@ -344,25 +344,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
     @Test
     void repeatedReadsShareSnapshotWhileAnotherConnectionCommits() throws Exception {
-        double original = jdbc.queryForObject("SELECT price FROM public.product WHERE id_product=1", Double.class);
+        java.math.BigDecimal original = jdbc.queryForObject("SELECT base_price FROM catalog.product WHERE id=1", java.math.BigDecimal.class);
         var transaction = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
         transaction.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
         transaction.setReadOnly(true);
         try {
             transaction.executeWithoutResult(status -> {
                 String initial = repository.product(1).orElseThrow().advertisedPrice().amount();
-                try (Connection c = owner(); var statement = c.prepareStatement("UPDATE public.product SET price=? WHERE id_product=1")) {
-                    statement.setDouble(1, original + 100);
+                try (Connection c = owner(); var statement = c.prepareStatement("UPDATE catalog.product SET base_price=? WHERE id=1")) {
+                    statement.setBigDecimal(1, original.add(new java.math.BigDecimal("100")));
                     assertEquals(1, statement.executeUpdate());
                 } catch (Exception error) {
                     throw new IllegalStateException(error);
                 }
                 assertEquals(initial, repository.product(1).orElseThrow().advertisedPrice().amount());
             });
-            assertEquals(original + 100, jdbc.queryForObject("SELECT price FROM public.product WHERE id_product=1", Double.class));
+            assertEquals(original.add(new java.math.BigDecimal("100")), jdbc.queryForObject("SELECT base_price FROM catalog.product WHERE id=1", java.math.BigDecimal.class));
         } finally {
-            try (Connection c = owner(); var statement = c.prepareStatement("UPDATE public.product SET price=? WHERE id_product=1")) {
-                statement.setDouble(1, original);
+            try (Connection c = owner(); var statement = c.prepareStatement("UPDATE catalog.product SET base_price=? WHERE id=1")) {
+                statement.setBigDecimal(1, original);
                 assertEquals(1, statement.executeUpdate());
             }
         }
@@ -370,36 +370,37 @@ import static org.junit.jupiter.api.Assertions.*;
 
     @Test
     void unknownStockIsDistinctFromUnavailable() throws Exception {
-        Integer original = jdbc.queryForObject("SELECT stock_quantity FROM public.product WHERE id_product=1", Integer.class);
+        Integer original = jdbc.queryForObject("SELECT stock_quantity FROM catalog.product WHERE id=1", Integer.class);
         try {
-            ownerUpdate("UPDATE public.product SET stock_quantity=NULL WHERE id_product=1");
+            ownerUpdate("UPDATE catalog.product SET stock_quantity=NULL WHERE id=1");
             assertEquals(List.of(1), ids(search("availability", "unknown")));
             assertEquals("unknown", get("/api/catalog/products/1").get("product").get("availability").asText());
         } finally {
-            ownerUpdate("UPDATE public.product SET stock_quantity=" + original + " WHERE id_product=1");
+            ownerUpdate("UPDATE catalog.product SET stock_quantity=" + original + " WHERE id=1");
         }
     }
 
     @Test
     void draftIsHiddenFromNewEndpointsWithoutRemovingLegacyProduct() throws Exception {
         try {
-            ownerUpdate("UPDATE catalog.product_metadata SET published=false WHERE id=1");
+            ownerUpdate("UPDATE catalog.product SET published=false WHERE id=1");
             assertEquals(404, http.getForEntity("/api/catalog/products/1", JsonNode.class).getStatusCode().value());
             assertFalse(ids(search("categoryId", "110")).contains(1));
             assertEquals(12, get("/api/products").size());
         } finally {
-            ownerUpdate("UPDATE catalog.product_metadata SET published=true WHERE id=1");
+            ownerUpdate("UPDATE catalog.product SET published=true WHERE id=1");
         }
     }
 
     @Test
     void productWithoutAnyImageReturnsEmptyCollection() throws Exception {
-        String original = jdbc.queryForObject("SELECT imageurl FROM public.product WHERE id_product=21", String.class);
+        String original = jdbc.queryForObject("SELECT url FROM catalog.product_image WHERE product_id=21 AND is_primary", String.class);
+        int imageId = jdbc.queryForObject("SELECT id FROM catalog.product_image WHERE product_id=21 AND is_primary", Integer.class);
         try {
-            ownerUpdate("UPDATE public.product SET imageurl=NULL WHERE id_product=21");
+            ownerUpdate("DELETE FROM catalog.product_image WHERE product_id=21 AND is_primary");
             assertTrue(get("/api/catalog/products/21").get("images").isEmpty());
         } finally {
-            try (Connection c = owner(); var statement = c.prepareStatement("UPDATE public.product SET imageurl=? WHERE id_product=21")) {
+            try (Connection c = owner(); var statement = c.prepareStatement("INSERT INTO catalog.product_image(id,product_id,url,display_order,is_primary,source) VALUES("+imageId+",21,?,0,true,'PRIMARY')")) {
                 statement.setString(1, original);
                 assertEquals(1, statement.executeUpdate());
             }
@@ -408,7 +409,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
     @Test
     void imageCannotReferenceMissingProduct() throws Exception {
-        refuses("INSERT INTO public.images VALUES(999999,999999,'/fake.png')", "23503");
+        refuses("INSERT INTO catalog.product_image(id,product_id,url,display_order,source) VALUES(999999,999999,'/fake.png',0,'COLLECTION')", "23503");
     }
 
     private void ownerUpdate(String sql) throws Exception {
@@ -418,11 +419,11 @@ import static org.junit.jupiter.api.Assertions.*;
     }
 
     @Test
-    void nullableVisitsIncrementWithoutTakingStructuralLock() throws Exception {
-        int original = jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=9004", Integer.class);
+    void normalizedVisitsIncrementWithoutTakingStructuralLock() throws Exception {
+        int original = jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=9004", Integer.class);
         long revision;
         try (Connection c = owner(); var statement = c.createStatement()) {
-            assertEquals(1, statement.executeUpdate("UPDATE public.product SET visits_product=NULL WHERE id_product=9004"));
+            assertEquals(1, statement.executeUpdate("UPDATE catalog.product SET visits=0 WHERE id=9004"));
             try (var row = statement.executeQuery("SELECT revision FROM catalog.write_guard")) {
                 assertTrue(row.next());
                 revision = row.getLong(1);
@@ -431,7 +432,7 @@ import static org.junit.jupiter.api.Assertions.*;
         try {
             assertEquals(0, get("/api/catalog/products/9004").get("product").get("visits").asInt());
             assertEquals(204, http.postForEntity("/api/products/9004/visits", null, Void.class).getStatusCode().value());
-            assertEquals(1, jdbc.queryForObject("SELECT visits_product FROM public.product WHERE id_product=9004", Integer.class));
+            assertEquals(1, jdbc.queryForObject("SELECT visits FROM catalog.product WHERE id=9004", Integer.class));
             try (Connection c = owner(); var statement = c.createStatement(); var row = statement.executeQuery("SELECT revision FROM catalog.write_guard")) {
                 assertTrue(row.next());
                 assertEquals(revision, row.getLong(1));
@@ -443,9 +444,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
     @Test
     void catalogProjectionDoesNotDuplicateCommercialState() {
-        assertEquals("v", jdbc.queryForObject("SELECT relkind::text FROM pg_class WHERE oid='catalog.product'::regclass", String.class));
-        assertEquals("v", jdbc.queryForObject("SELECT relkind::text FROM pg_class WHERE oid='catalog.product_image'::regclass", String.class));
-        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema='catalog' AND table_name='product_metadata' AND column_name IN ('price','base_price','visits','stock_quantity')", Integer.class));
+        assertEquals("r", jdbc.queryForObject("SELECT relkind::text FROM pg_class WHERE oid='catalog.product'::regclass", String.class));
+        assertEquals("r", jdbc.queryForObject("SELECT relkind::text FROM pg_class WHERE oid='catalog.product_image'::regclass", String.class));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema='catalog' AND table_name='product_metadata' AND column_name IN ('base_price','base_price','visits','stock_quantity')", Integer.class));
     }
 
     static Stream<Arguments> invalidCatalogWrites() {
@@ -457,10 +458,10 @@ import static org.junit.jupiter.api.Assertions.*;
             Arguments.of("UPDATE catalog.product_attribute_number SET value=6.5 WHERE product_id=1 AND attribute_id=30", "23514"),
             Arguments.of("INSERT INTO catalog.product_attribute_text VALUES(1,30,'invalid')", "23514"),
             Arguments.of("INSERT INTO catalog.product_category VALUES(1,110,false)", "23505"),
-            Arguments.of("UPDATE public.product SET stock_quantity=-1 WHERE id_product=1", "23514"),
-            Arguments.of("UPDATE public.product SET price='NaN'::double precision WHERE id_product=1", "23514"),
-            Arguments.of("UPDATE public.product SET visits_product=-1 WHERE id_product=1", "23514"),
-            Arguments.of("UPDATE public.product SET name_product='' WHERE id_product=1", "23514"),
+            Arguments.of("UPDATE catalog.product SET stock_quantity=-1 WHERE id=1", "23514"),
+            Arguments.of("UPDATE catalog.product SET base_price='NaN'::double precision WHERE id=1", "23514"),
+            Arguments.of("UPDATE catalog.product SET visits=-1 WHERE id=1", "23514"),
+            Arguments.of("UPDATE catalog.product SET name='' WHERE id=1", "23514"),
             Arguments.of("DELETE FROM catalog.category WHERE id=100", "23503")
         );
     }
@@ -530,7 +531,7 @@ import static org.junit.jupiter.api.Assertions.*;
     void legacyAuditRetainsUnmappedManufacturersWithoutGuessing() throws Exception {
         try (Connection c = owner(); var statement = c.createStatement()) {
             assertEquals(4, scalar(statement,"SELECT count(*) FROM migration.audit_legacy() WHERE code='MANUFACTURER_UNMAPPED'"));
-            assertEquals(4, scalar(statement,"SELECT count(*) FROM catalog.product_metadata WHERE manufacturer_id IS NULL"));
+            assertEquals(4, scalar(statement,"SELECT count(*) FROM catalog.product WHERE manufacturer_id IS NULL"));
         }
     }
 
@@ -542,7 +543,7 @@ import static org.junit.jupiter.api.Assertions.*;
                 assertEquals(18, scalar(statement,"SELECT manufacturer_id FROM migration.manufacturer_alias WHERE legacy_text='Órion'"));
                 assertEquals(1, statement.executeUpdate("UPDATE legacy.product SET maker='Órion' WHERE id_product=1"));
                 assertEquals(1, scalar(statement,"SELECT count(*) FROM migration.audit_legacy() WHERE code='MANUFACTURER_FACET_CONFLICT' AND legacy_id=1"));
-                assertEquals(5, scalar(statement,"SELECT manufacturer_id FROM catalog.product_metadata WHERE id=1"));
+                assertEquals(5, scalar(statement,"SELECT manufacturer_id FROM catalog.product WHERE id=1"));
             } finally {
                 c.rollback();
             }

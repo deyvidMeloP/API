@@ -107,7 +107,7 @@ class ApiContractsTests {
     static Stream<Arguments> resources() throws Exception {
         String image = "https://images.test.invalid/product.png";
         return Stream.of(
-            Arguments.of("products", "getAllProducts", fixture(Product.class, "id_Product", 7, "name_Product", "Produto de contrato", "price", 123.45, "stock_Quantity", 9, "discount", 10.0, "maker", "AMD", "delivery", "Entrega simulada", "imageUrl", image, "visits", 3, "scId", 10, "sbcId", 100), Map.of("idProduct", 7, "name_Product", "Produto de contrato", "price", 123.45, "stock_Quantity", 9, "discount", 10.0, "imageUrl", image, "visits", 3, "scId", 10, "sbcId", 100)),
+            Arguments.of("products", "getAllProducts", fixture(Product.class, "id_Product", 7, "name_Product", "Produto de contrato", "price", new java.math.BigDecimal("123.45"), "stock_Quantity", 9, "discount", new java.math.BigDecimal("10.0"), "maker", "AMD", "delivery", "Entrega simulada", "imageUrl", image, "visits", 3L, "scId", 10, "sbcId", 100), Map.of("idProduct", 7, "name_Product", "Produto de contrato", "price", new java.math.BigDecimal("123.45"), "stock_Quantity", 9, "discount", new java.math.BigDecimal("10.0"), "imageUrl", image, "visits", 3, "scId", 10, "sbcId", 100)),
             Arguments.of("images", "getAllImages", fixture(Images.class, "image_id", 1, "product_id", 7, "image_url", image), Map.of("imageId", 1, "productId", 7, "imageUrl", image)),
             Arguments.of("brands", "getAllBrands", fixture(Brands.class, "br_id", 1, "br_name", "Marca de contrato", "br_imageurl1", image), Map.of("brId", 1, "brName", "Marca de contrato", "imageUrl1", image)),
             Arguments.of("departments", "getAllDepartments", fixture(Departments.class, "dt_id", 1, "id_product", 7, "dt_name", "HARDWARE", "dt_category1", "HARDWARE", "dt_category2", "Processadores", "dt_category3", "AMD"), Map.of("dtId", 1, "productId", 7, "dtName", "HARDWARE", "dtCategory2", "Processadores")),
@@ -132,7 +132,7 @@ class ApiContractsTests {
             assertNotNull(actual, field.getKey());
             if (field.getValue() instanceof Number) {
                 assertTrue(actual.isNumber(), field.getKey());
-                assertEquals(((Number) field.getValue()).doubleValue(), actual.doubleValue());
+                assertEquals(0, new java.math.BigDecimal(field.getValue().toString()).compareTo(actual.decimalValue()));
             } else {
                 assertTrue(actual.isTextual(), field.getKey());
                 assertEquals(field.getValue(), actual.textValue());

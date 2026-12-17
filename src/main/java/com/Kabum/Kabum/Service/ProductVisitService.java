@@ -1,6 +1,6 @@
 package com.Kabum.Kabum.Service;
 
-import com.Kabum.Kabum.Repository.ProductRepo;
+import com.Kabum.Kabum.Repository.ProductVisitRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,9 +8,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ProductVisitService {
-    private final ProductRepo productRepo;
+    private final ProductVisitRepository productRepo;
 
-    public ProductVisitService(ProductRepo productRepo) {
+    public ProductVisitService(ProductVisitRepository productRepo) {
         this.productRepo = productRepo;
     }
 

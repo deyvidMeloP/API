@@ -32,7 +32,7 @@ public class IsolatedDatabaseEnvironmentPostProcessor implements EnvironmentPost
         try {
             Binder binder = Binder.get(environment);
             DataSourceProperties datasource = binder.bind("spring.datasource", DataSourceProperties.class).orElseGet(DataSourceProperties::new);
-            validateDatasource(datasource, isolated);
+            validateDatasource(datasource, isolated, environment);
             HikariConfig pool = binder.bind("spring.datasource.hikari", HikariConfig.class).orElseGet(HikariConfig::new);
             if (pool.getJdbcUrl() != null || pool.getUsername() != null || pool.getPassword() != null
                 || pool.getDataSource() != null || pool.getDataSourceClassName() != null || pool.getDataSourceJNDI() != null
@@ -62,7 +62,7 @@ public class IsolatedDatabaseEnvironmentPostProcessor implements EnvironmentPost
         }
     }
 
-    private void validateDatasource(DataSourceProperties datasource, boolean isolated) {
+    private void validateDatasource(DataSourceProperties datasource, boolean isolated, ConfigurableEnvironment environment) {
         String url = datasource.getUrl();
         if (url == null || !url.startsWith("jdbc:postgresql://") || datasource.getJndiName() != null
             || (datasource.getType() != null && !"com.zaxxer.hikari.HikariDataSource".equals(datasource.getType().getName()))
@@ -74,9 +74,10 @@ public class IsolatedDatabaseEnvironmentPostProcessor implements EnvironmentPost
             || datasource.getUsername() == null || datasource.getUsername().isBlank() || datasource.getPassword() == null || datasource.getPassword().isBlank()) {
             throw new IllegalArgumentException();
         }
-        if (isolated && (!Set.of("localhost", "127.0.0.1", "[::1]").contains(uri.getHost()) || !"/kabum_test".equals(uri.getPath())
+        if (isolated && !PhysicalModelDatabase.accepts(environment, url, datasource.getUsername()) && (!Set.of("localhost", "127.0.0.1", "[::1]").contains(uri.getHost()) || !"/kabum_test".equals(uri.getPath())
             || !"kabum_test".equals(datasource.getUsername()) || (uri.getRawQuery() != null && !"sslmode=disable".equals(uri.getRawQuery())))) {
             throw new IllegalArgumentException();
         }
+        if (PhysicalModelDatabase.requested(environment) && (!isolated || !PhysicalModelDatabase.accepts(environment, url, datasource.getUsername()))) throw new IllegalArgumentException();
     }
 }

@@ -29,7 +29,7 @@ class CatalogSearchPostgresTests {
         assertEquals(5434,jdbc.queryForObject("SELECT inet_server_port()",Integer.class));
         assertEquals("127.0.0.1",jdbc.queryForObject("SELECT host(inet_server_addr())",String.class));
         assertEquals("kabum_catalog_model_20261128",jdbc.queryForObject("SELECT current_setting('cluster_name')",String.class));
-        assertEquals("kabum_test",jdbc.queryForObject("SELECT current_database()",String.class));
+        assertEquals("kabum_physical_20261216",jdbc.queryForObject("SELECT current_database()",String.class));
         assertEquals("kabum_test",jdbc.queryForObject("SELECT current_user",String.class));
         assertEquals("validate",environment.getProperty("spring.jpa.hibernate.ddl-auto"));
     }
@@ -50,7 +50,7 @@ class CatalogSearchPostgresTests {
         return Normalizer.normalize(value,Normalizer.Form.NFKD).replaceAll("[\u0300-\u036f]", "").toLowerCase(Locale.ROOT).replaceAll("\\s+"," ").strip();
     }
     private List<Integer> oracle(String q) {
-        var rows=jdbc.queryForList("SELECT p.id_product AS id,p.name_product AS name,m.name AS manufacturer FROM public.product p JOIN catalog.product_metadata pm ON pm.id=p.id_product JOIN catalog.product_category pc ON pc.product_id=p.id_product AND pc.is_primary JOIN catalog.category_path cp ON cp.id=pc.category_id LEFT JOIN catalog.manufacturer m ON m.id=pm.manufacturer_id WHERE pm.published AND cp.visible ORDER BY p.id_product");
+        var rows=jdbc.queryForList("SELECT p.id AS id,p.name AS name,m.name AS manufacturer FROM catalog.product p JOIN catalog.product pm ON pm.id=p.id JOIN catalog.product_category pc ON pc.product_id=p.id AND pc.is_primary JOIN catalog.category_path cp ON cp.id=pc.category_id LEFT JOIN catalog.manufacturer m ON m.id=pm.manufacturer_id WHERE pm.published AND cp.visible ORDER BY p.id");
         String[] terms=normalize(q).split(" ");
         return rows.stream().filter(row->Arrays.stream(terms).allMatch(term->normalize((String)row.get("name")).contains(term)||row.get("manufacturer")!=null&&normalize((String)row.get("manufacturer")).contains(term))).map(row->(Integer)row.get("id")).toList();
     }
@@ -102,30 +102,30 @@ class CatalogSearchPostgresTests {
         assertEquals(400,http.getForEntity(uri("products","q","Aurora","q","Órion"),JsonNode.class).getStatusCode().value());
     }
     private Connection owner() throws SQLException {
-        var c=DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_test","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
-        try(var s=c.createStatement();var rs=s.executeQuery("SELECT current_setting('cluster_name'),inet_server_port(),current_database()")){assertTrue(rs.next());assertEquals("kabum_catalog_model_20261128",rs.getString(1));assertEquals(5434,rs.getInt(2));assertEquals("kabum_test",rs.getString(3));}return c;
+        var c=DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        try(var s=c.createStatement();var rs=s.executeQuery("SELECT current_setting('cluster_name'),inet_server_port(),current_database()")){assertTrue(rs.next());assertEquals("kabum_catalog_model_20261128",rs.getString(1));assertEquals(5434,rs.getInt(2));assertEquals("kabum_physical_20261216",rs.getString(3));}return c;
     }
     @Test void exactPrefixPhraseThenManufacturerRelevanceHasIdTieBreak() throws Exception {
         try(var c=owner()) {
             var old=new LinkedHashMap<Integer,String>();
-            try(var s=c.createStatement();var rs=s.executeQuery("SELECT id_product,name_product FROM public.product WHERE id_product IN(1,21,77) ORDER BY id_product")){while(rs.next())old.put(rs.getInt(1),rs.getString(2));}
+            try(var s=c.createStatement();var rs=s.executeQuery("SELECT id,name FROM catalog.product WHERE id IN(1,21,77) ORDER BY id")){while(rs.next())old.put(rs.getInt(1),rs.getString(2));}
             try {
-                try(var s=c.createStatement()){s.executeUpdate("UPDATE public.product SET name_product=CASE id_product WHEN 1 THEN 'QueryModel' WHEN 21 THEN 'QueryModel modelo' WHEN 77 THEN 'modelo QueryModel' END WHERE id_product IN(1,21,77)");}
+                try(var s=c.createStatement()){s.executeUpdate("UPDATE catalog.product SET name=CASE id WHEN 1 THEN 'QueryModel' WHEN 21 THEN 'QueryModel modelo' WHEN 77 THEN 'modelo QueryModel' END WHERE id IN(1,21,77)");}
                 var ids=ids(page("q","QueryModel").get("content"));
                 assertEquals(List.of(1,21,77),ids.subList(0,3));
                 assertEquals(ids,ids(page("q","QueryModel").get("content")));
             } finally {
-                try(var s=c.prepareStatement("UPDATE public.product SET name_product=? WHERE id_product=?")){for(var entry:old.entrySet()){s.setString(1,entry.getValue());s.setInt(2,entry.getKey());s.executeUpdate();}}
+                try(var s=c.prepareStatement("UPDATE catalog.product SET name=? WHERE id=?")){for(var entry:old.entrySet()){s.setString(1,entry.getValue());s.setInt(2,entry.getKey());s.executeUpdate();}}
             }
         }
     }
     @Test void unpublishedProductsStayAbsentFromBothContracts() throws Exception {
         try(var c=owner()) {
-            try { try(var s=c.createStatement()){s.executeUpdate("UPDATE catalog.product_metadata SET published=false WHERE id=1");}
+            try { try(var s=c.createStatement()){s.executeUpdate("UPDATE catalog.product SET published=false WHERE id=1");}
                 assertFalse(ids(page("q","Aurora","sort","id").get("content")).contains(1));
                 var suggestions=http.getForEntity(uri("products/suggestions","q","Aurora","limit","8"),JsonNode.class);
                 assertEquals(200,suggestions.getStatusCode().value());assertFalse(ids(suggestions.getBody()).contains(1));
-            } finally { try(var s=c.createStatement()){s.executeUpdate("UPDATE catalog.product_metadata SET published=true WHERE id=1");} }
+            } finally { try(var s=c.createStatement()){s.executeUpdate("UPDATE catalog.product SET published=true WHERE id=1");} }
         }
     }
     @Test void hiddenPrimaryCategoryExcludesGlobalSearchAndSuggestions() throws Exception {

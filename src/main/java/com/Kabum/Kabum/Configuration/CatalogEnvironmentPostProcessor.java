@@ -16,7 +16,7 @@ public class CatalogEnvironmentPostProcessor implements EnvironmentPostProcessor
         try {
             if (environment.getActiveProfiles().length != 1 || !Set.of("local", "integration", "test").contains(environment.getActiveProfiles()[0]) || !environment.getProperty("kabum.catalog.experimental", Boolean.class, false)) throw new IllegalArgumentException();
             URI url = URI.create(environment.getRequiredProperty("spring.datasource.url").substring(5));
-            if (!"postgresql".equals(url.getScheme()) || !"127.0.0.1".equals(url.getHost()) || url.getPort() != 5434 || !"/kabum_test".equals(url.getPath()) || !"kabum_test".equals(environment.getProperty("spring.datasource.username"))) throw new IllegalArgumentException();
+            if (!"postgresql".equals(url.getScheme()) || !"127.0.0.1".equals(url.getHost()) || url.getPort() != 5434 || !(PhysicalModelDatabase.accepts(environment, "jdbc:" + url, environment.getProperty("spring.datasource.username")) || !PhysicalModelDatabase.requested(environment) && "/kabum_test".equals(url.getPath())) || !"kabum_test".equals(environment.getProperty("spring.datasource.username"))) throw new IllegalArgumentException();
         }
         catch (RuntimeException exception) {
             throw new IllegalStateException("Catálogo experimental exige confirmação explícita e banco dedicado na porta 5434");
