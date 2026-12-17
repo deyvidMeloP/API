@@ -1,11 +1,22 @@
-﻿export type Decimal = string;
+export type Decimal = string;
 export interface CategorySummary { id: number; name: string; slug: string; parentId: number | null; displayOrder: number; imageUrl?: string | null; }
 export interface CategoryNode extends CategorySummary { children: CategoryNode[]; }
 export interface CategoryDetail extends CategorySummary { breadcrumbs: CategorySummary[]; children: CategorySummary[]; includeDescendantsDefault: boolean; }
 export interface Price { amount: Decimal | null; currency: 'BRL'; basis: 'BASE' | 'ADVERTISED_CASH'; discountPercent: Decimal | null; }
 export type Availability = 'in-stock' | 'out-of-stock' | 'unknown';
 export interface Manufacturer { id: number; name: string; slug: string; logoUrl: string | null; secondaryLogoUrl: string | null; }
-export interface ProductCard { id: number; name: string; canonicalSlug: string; imageUrl: string | null; basePrice: Price; advertisedPrice: Price; availability: Availability; stockQuantity: number | null; manufacturer: Manufacturer | null; visits: number; primaryCategory: CategorySummary; }
+export interface PaymentAmount { amount: Decimal; currency: 'BRL'; }
+export interface InstallmentGroup { quantity: number; amount: PaymentAmount; }
+export interface InstallmentPlan { count: number; groups: InstallmentGroup[]; }
+export interface CommercialTerms {
+  demonstrative: true;
+  status: 'AVAILABLE' | 'NO_PRICE' | 'ZERO_PRICE' | 'OUT_OF_STOCK' | 'UNKNOWN_STOCK' | 'DISABLED';
+  referencePrice: PaymentAmount | null;
+  discountPercent: Decimal | null;
+  pix: { total: PaymentAmount; discountPercent: Decimal } | null;
+  card: { total: PaymentAmount; plans: InstallmentPlan[] } | null;
+}
+export interface ProductCard { id: number; name: string; canonicalSlug: string; imageUrl: string | null; basePrice: Price; advertisedPrice: Price; availability: Availability; stockQuantity: number | null; manufacturer: Manufacturer | null; visits: number; primaryCategory: CategorySummary; commercial: CommercialTerms; }
 export interface ProductImage { id: number | null; url: string; order: number; source: 'PRIMARY' | 'COLLECTION'; }
 export type ProductAttribute = { attributeId: number; code: string; name: string; type: 'enum'; values: { optionId: number; label: string }[] } | { attributeId: number; code: string; name: string; type: 'number'; value: Decimal; unit: string | null } | { attributeId: number; code: string; name: string; type: 'text'; value: string };
 export interface ProductDetail { product: ProductCard; images: ProductImage[]; categories: CategorySummary[]; attributes: ProductAttribute[]; description: string | null; }

@@ -13,7 +13,7 @@ class CatalogProductDetailTests {
     private final CatalogQueryRepository repository = mock(CatalogQueryRepository.class);
     private final CatalogQueryService service = new CatalogQueryService(repository);
     private ProductCard product(String url) {
-        return new ProductCard(1, "Produto 東京 😀", "product-1", url, new Price("149.95", "BRL", "BASE", "10"), new Price("134.96", "BRL", "ADVERTISED_CASH", "10"), "unknown", null, null, 0, new CategorySummary(110, "Categoria", "categoria", 100, 0, null));
+        return new ProductCard(1, "Produto 東京 😀", "product-1", url, new Price("149.95", "BRL", "BASE", "10"), new Price("134.96", "BRL", "ADVERTISED_CASH", "10"), "unknown", null, null, 0, new CategorySummary(110, "Categoria", "categoria", 100, 0, null), com.Kabum.catalog.pricing.CatalogPaymentPolicy.demo().quote(new java.math.BigDecimal("149.95"), new java.math.BigDecimal("134.96"), null));
     }
     @BeforeEach void setup() { when(repository.product(1)).thenReturn(Optional.of(product("/primary.png"))); }
     @Test void descriptionIsIndependentPlainText() {

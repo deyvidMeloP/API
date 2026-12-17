@@ -18,10 +18,17 @@ public final class CatalogDtos {
     public record Price(String amount, String currency, String basis, String discountPercent) {
     }
 
+    public record PaymentAmount(String amount, String currency) {}
+    public record PixPayment(PaymentAmount total, String discountPercent) {}
+    public record InstallmentGroup(int quantity, PaymentAmount amount) {}
+    public record InstallmentPlan(int count, List<InstallmentGroup> groups) {}
+    public record CardPayment(PaymentAmount total, List<InstallmentPlan> plans) {}
+    public record CommercialTerms(boolean demonstrative, String status, PaymentAmount referencePrice, String discountPercent, PixPayment pix, CardPayment card) {}
+
     public record Manufacturer(int id, String name, String slug, String logoUrl, String secondaryLogoUrl) {
     }
 
-    public record ProductCard(int id, String name, String canonicalSlug, String imageUrl, Price basePrice, Price advertisedPrice, String availability, Integer stockQuantity, Manufacturer manufacturer, long visits, CategorySummary primaryCategory) {
+    public record ProductCard(int id, String name, String canonicalSlug, String imageUrl, Price basePrice, Price advertisedPrice, String availability, Integer stockQuantity, Manufacturer manufacturer, long visits, CategorySummary primaryCategory, CommercialTerms commercial) {
     }
 
     public record ProductImage(Integer id, String url, int order, String source) {

@@ -1,6 +1,8 @@
 package com.Kabum.catalog.query;
 
 import com.Kabum.catalog.api.CatalogDtos.*;
+import com.Kabum.catalog.pricing.CatalogPaymentPolicy;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.fasterxml.jackson.databind.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -24,11 +26,18 @@ public class CatalogQueryRepository {
     }
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private final CatalogPaymentPolicy payments;
     private final String candidates;
     private final String facetSql;
     private final String attributeSql;
 
     public CatalogQueryRepository(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper) {
+        this(jdbc, mapper, CatalogPaymentPolicy.demo());
+    }
+
+    @Autowired
+    public CatalogQueryRepository(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper, CatalogPaymentPolicy payments) {
+        this.payments = payments;
         this.jdbc = jdbc;
         this.mapper = mapper;
         try {
@@ -230,7 +239,7 @@ public class CatalogQueryRepository {
         Manufacturer manufacturer = maker == null ? null : new Manufacturer(maker, rs.getString("manufacturer_name"), rs.getString("manufacturer_slug"), rs.getString("logo_url"), rs.getString("secondary_logo_url"));
         Integer stock =(Integer) rs.getObject("stock_quantity");
         String availability = stock == null ? "unknown" : stock> 0 ? "in-stock" : "out-of-stock";
-        return new ProductCard(rs.getInt("id"), rs.getString("name"), rs.getString("slug"), rs.getString("image_url"), new Price(decimal(rs, "base_price"), "BRL", "BASE", decimal(rs, "discount_percent")), new Price(decimal(rs, "advertised_price"), "BRL", "ADVERTISED_CASH", decimal(rs, "discount_percent")), availability, stock, manufacturer, rs.getLong("visits"), category(rs, "category_"));
+        return new ProductCard(rs.getInt("id"), rs.getString("name"), rs.getString("slug"), rs.getString("image_url"), new Price(decimal(rs, "base_price"), "BRL", "BASE", decimal(rs, "discount_percent")), new Price(decimal(rs, "advertised_price"), "BRL", "ADVERTISED_CASH", decimal(rs, "discount_percent")), availability, stock, manufacturer, rs.getLong("visits"), category(rs, "category_"), payments.quote(rs.getBigDecimal("base_price"), rs.getBigDecimal("advertised_price"), stock));
     }
     private CategorySummary category(ResultSet rs, String prefix) throws SQLException {
         return new CategorySummary(rs.getInt(prefix + "id"), rs.getString(prefix + "name"), rs.getString(prefix + "slug"), (Integer) rs.getObject(prefix + "parent_id"), rs.getInt(prefix + "display_order"), rs.getString(prefix + "image_url"));
