@@ -13,7 +13,12 @@ import static org.junit.jupiter.api.Assertions.*;
 @Tag("postgres") @Tag("catalog")
 @EnabledIfEnvironmentVariable(named="KABUM_CATALOG_EXPERIMENTAL",matches="true")
 class CatalogPhysicalMigrationTests {
+    static void requirePhysicalMigrationTarget(String target) {
+        if (!"kabum_physical_20261216".equals(target)) throw new IllegalStateException("Suíte de migração física não pode usar a seleção comercial");
+    }
+
     private Connection owner() throws Exception {
+        requirePhysicalMigrationTarget(System.getenv().getOrDefault("KABUM_CATALOG_PHYSICAL_DATABASE", "kabum_physical_20261216"));
         Connection connection=DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_rollback_20261216","catalog_lab_owner",System.getenv("KABUM_CATALOG_OWNER_PASSWORD"));
         try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT current_database(),current_setting('cluster_name'),inet_server_port(),(SELECT system_identifier::text FROM pg_control_system())")) {
             assertTrue(rows.next());assertEquals("kabum_physical_rollback_20261216",rows.getString(1));assertEquals("kabum_catalog_model_20261128",rows.getString(2));assertEquals(5434,rows.getInt(3));assertEquals("7713353416774040604",rows.getString(4));

@@ -33,7 +33,7 @@ class CatalogSearchOptimizationTests {
     @BeforeEach void destination() {
         var jdbc = new NamedParameterJdbcTemplate(source).getJdbcTemplate();
         assertEquals(5434,jdbc.queryForObject("SELECT inet_server_port()",Integer.class));
-        assertEquals("kabum_physical_20261216",jdbc.queryForObject("SELECT current_database()",String.class));
+        assertEquals(environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216"),jdbc.queryForObject("SELECT current_database()",String.class));
         assertEquals("kabum_catalog_model_20261128",jdbc.queryForObject("SELECT current_setting('cluster_name')",String.class));
         assertEquals("validate",environment.getProperty("spring.jpa.hibernate.ddl-auto"));
     }
@@ -45,9 +45,9 @@ class CatalogSearchOptimizationTests {
     }
 
     private Connection owner() throws SQLException {
-        var connection = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        var connection = DriverManager.getConnection(System.getenv("KABUM_TEST_DB_URL"),"catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
         try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT inet_server_port(),current_database(),current_setting('cluster_name')")) {
-            assertTrue(rows.next());assertEquals(5434,rows.getInt(1));assertEquals("kabum_physical_20261216",rows.getString(2));assertEquals("kabum_catalog_model_20261128",rows.getString(3));
+            assertTrue(rows.next());assertEquals(5434,rows.getInt(1));assertEquals(environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216"),rows.getString(2));assertEquals("kabum_catalog_model_20261128",rows.getString(3));
         }
         return connection;
     }

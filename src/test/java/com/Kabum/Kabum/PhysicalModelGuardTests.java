@@ -19,6 +19,18 @@ class PhysicalModelGuardTests {
         assertFalse(PhysicalModelDatabase.accepts(environment(), url, "catalog_lab_owner"));
     }
 
+    @Test void commercialCloneRequiresAnExactExplicitTarget() {
+        String url = "jdbc:postgresql://127.0.0.1:5434/kabum_commercial_20261217";
+        assertFalse(PhysicalModelDatabase.accepts(environment(), url, "kabum_test"));
+        assertTrue(PhysicalModelDatabase.accepts(environment().withProperty("kabum.catalog.physical-database", "kabum_commercial_20261217"), url, "kabum_test"));
+        assertFalse(PhysicalModelDatabase.accepts(environment().withProperty("kabum.catalog.physical-database", "arbitrary"), url, "kabum_test"));
+    }
+
+    @Test void historicalMigrationFixtureRefusesTheCommercialSelectionBeforeConnecting() {
+        assertThrows(IllegalStateException.class, () -> CatalogPhysicalMigrationTests.requirePhysicalMigrationTarget("kabum_commercial_20261217"));
+        assertDoesNotThrow(() -> CatalogPhysicalMigrationTests.requirePhysicalMigrationTarget("kabum_physical_20261216"));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "jdbc:postgresql://127.0.0.1:5434/kabum_test",

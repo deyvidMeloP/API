@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
         assertEquals(5434, jdbc.queryForObject("SELECT inet_server_port()", Integer.class));
         assertEquals("127.0.0.1", jdbc.queryForObject("SELECT host(inet_server_addr())", String.class));
         assertEquals("kabum_catalog_model_20261128", jdbc.queryForObject("SELECT current_setting('cluster_name')", String.class));
-        assertEquals("kabum_physical_20261216", jdbc.queryForObject("SELECT current_database()", String.class));
+        assertEquals(environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216"), jdbc.queryForObject("SELECT current_database()", String.class));
         assertEquals("kabum_test", jdbc.queryForObject("SELECT current_user", String.class));
         assertEquals("validate", environment.getProperty("spring.jpa.hibernate.ddl-auto"));
         assertEquals("never", environment.getProperty("spring.sql.init.mode"));
@@ -54,10 +54,10 @@ import static org.junit.jupiter.api.Assertions.*;
         return result;
     }
     private Connection owner() throws SQLException {
-        Connection c = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216", "catalog_lab_owner", environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        Connection c = DriverManager.getConnection(System.getenv("KABUM_TEST_DB_URL"), "catalog_lab_owner", environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
         try(var s = c.createStatement(); var r = s.executeQuery("SELECT current_database(),current_user,current_setting('cluster_name'),inet_server_port()")) {
             assertTrue(r.next());
-            assertEquals("kabum_physical_20261216", r.getString(1));
+            assertEquals(environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216"), r.getString(1));
             assertEquals("catalog_lab_owner", r.getString(2));
             assertEquals("kabum_catalog_model_20261128", r.getString(3));
             assertEquals(5434, r.getInt(4));

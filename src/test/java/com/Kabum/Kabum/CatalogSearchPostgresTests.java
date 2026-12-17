@@ -29,7 +29,7 @@ class CatalogSearchPostgresTests {
         assertEquals(5434,jdbc.queryForObject("SELECT inet_server_port()",Integer.class));
         assertEquals("127.0.0.1",jdbc.queryForObject("SELECT host(inet_server_addr())",String.class));
         assertEquals("kabum_catalog_model_20261128",jdbc.queryForObject("SELECT current_setting('cluster_name')",String.class));
-        assertEquals("kabum_physical_20261216",jdbc.queryForObject("SELECT current_database()",String.class));
+        assertEquals(environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216"),jdbc.queryForObject("SELECT current_database()",String.class));
         assertEquals("kabum_test",jdbc.queryForObject("SELECT current_user",String.class));
         assertEquals("validate",environment.getProperty("spring.jpa.hibernate.ddl-auto"));
     }
@@ -102,8 +102,8 @@ class CatalogSearchPostgresTests {
         assertEquals(400,http.getForEntity(uri("products","q","Aurora","q","Órion"),JsonNode.class).getStatusCode().value());
     }
     private Connection owner() throws SQLException {
-        var c=DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
-        try(var s=c.createStatement();var rs=s.executeQuery("SELECT current_setting('cluster_name'),inet_server_port(),current_database()")){assertTrue(rs.next());assertEquals("kabum_catalog_model_20261128",rs.getString(1));assertEquals(5434,rs.getInt(2));assertEquals("kabum_physical_20261216",rs.getString(3));}return c;
+        var c=DriverManager.getConnection(System.getenv("KABUM_TEST_DB_URL"),"catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        try(var s=c.createStatement();var rs=s.executeQuery("SELECT current_setting('cluster_name'),inet_server_port(),current_database()")){assertTrue(rs.next());assertEquals("kabum_catalog_model_20261128",rs.getString(1));assertEquals(5434,rs.getInt(2));assertEquals(environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216"),rs.getString(3));}return c;
     }
     @Test void exactPrefixPhraseThenManufacturerRelevanceHasIdTieBreak() throws Exception {
         try(var c=owner()) {

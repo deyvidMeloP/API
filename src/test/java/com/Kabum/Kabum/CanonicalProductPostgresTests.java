@@ -23,9 +23,9 @@ class CanonicalProductPostgresTests {
     @Autowired JdbcTemplate jdbc;
 
     private Connection owner() throws SQLException {
-        Connection connection=DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5434/kabum_physical_20261216","catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
+        Connection connection=DriverManager.getConnection(System.getenv("KABUM_TEST_DB_URL"),"catalog_lab_owner",environment.getRequiredProperty("KABUM_CATALOG_OWNER_PASSWORD"));
         try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT current_database(),inet_server_port(),(SELECT system_identifier::text FROM pg_control_system())")) {
-            assertTrue(rows.next());assertEquals("kabum_physical_20261216",rows.getString(1));assertEquals(5434,rows.getInt(2));assertEquals("7713353416774040604",rows.getString(3));
+            assertTrue(rows.next());assertEquals(environment.getProperty("kabum.catalog.physical-database", "kabum_physical_20261216"),rows.getString(1));assertEquals(5434,rows.getInt(2));assertEquals("7713353416774040604",rows.getString(3));
         }
         connection.setAutoCommit(false);
         return connection;
