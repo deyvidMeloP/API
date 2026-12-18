@@ -112,3 +112,5 @@ Ver [BUSCA-CATALOGO.md](BUSCA-CATALOGO.md): q, relevância, sugestões por faixa
 Ver [DETALHES-CATALOGO.md](DETALHES-CATALOGO.md). A descrição opcional introduzida em 09 é copiada integralmente para catalog.product. Não há inicialização automática ou nova geração de conteúdo. Confirme a migração canônica; não reaplicar 05/07/08/09.
 
 Preços e condições demonstrativas: consulte [PRECOS-CONDICOES.md](PRECOS-CONDICOES.md). O preço de filtro/ordem continua o anunciado.
+
+Carrinho de visitante: consulta limitada POST /api/catalog/cart/quote, persistência somente de IDs/quantidades e totais atuais calculados no backend. Ver CARRINHO.md. Não há checkout ou pedido.
