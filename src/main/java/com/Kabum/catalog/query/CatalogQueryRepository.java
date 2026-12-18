@@ -187,6 +187,12 @@ public class CatalogQueryRepository {
             new MapSqlParameterSource().addValue("pageIds", ids.toArray(Integer[]::new), Types.ARRAY), (rs, n) -> card(rs));
     }
 
+    public List<ProductCard> cartProducts(List<Integer> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.query(cardSelect("catalog.product") + " WHERE c.id=ANY(CAST(:cartIds AS integer[])) AND c.published AND cp.visible",
+            new MapSqlParameterSource().addValue("cartIds", ids.toArray(Integer[]::new), Types.ARRAY), (rs, n) -> card(rs));
+    }
+
     public Optional<ProductCard> product(int id) {
         List<ProductCard> products = jdbc.query(cardSelect("catalog.product") + " WHERE c.id=:id AND c.published AND cp.visible", Map.of("id", id), (rs, n) -> card(rs));
         return products.stream().findFirst();

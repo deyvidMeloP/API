@@ -864,6 +864,47 @@
         },
         "x-status": "experimental-implemented"
       }
+    },
+    "/api/catalog/cart/quote": {
+      "post": {
+        "summary": "Recalcular carrinho de visitante sem escrita persistente",
+        "description": "Até 20 IDs distintos e 99 unidades por produto; corpo JSON até 8192 bytes, sem campos monetários ou duplicatas. Uma seleção em lote em transação read-only REPEATABLE READ. UNAVAILABLE reúne inexistente, oculto e categoria invisível sem expor metadados. Totais completos somente quando todas as linhas estão READY. Pix e cartão por unidade já arredondados multiplicados por quantidade; parcelamento sobre o cartão agregado. Não reserva estoque, cria pedido ou incrementa visitas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cotação atual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartQuote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Formato, duplicatas, tamanho ou limites inválidos",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha ao consultar o carrinho"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2180,6 +2221,230 @@
         ],
         "additionalProperties": false,
         "description": "Demonstrative globally configured terms. Default filtering/ordering price remains advertisedPrice. Additional Pix reduction is applied once after advertised rounding. Card plans list exact cent groups in payment order; no purchase is performed."
+      },
+      "CartItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          }
+        }
+      },
+      "CartRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/CartItem"
+            }
+          }
+        }
+      },
+      "CartAmount": {
+        "type": "object",
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})\\.[0-9]{2}$"
+          },
+          "currency": {
+            "enum": [
+              "BRL"
+            ]
+          }
+        }
+      },
+      "CartLine": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity",
+          "status",
+          "product",
+          "maxQuantity",
+          "advertisedTotal",
+          "pixTotal",
+          "cardTotal"
+        ],
+        "properties": {
+          "productId": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "UNAVAILABLE",
+              "NO_PRICE",
+              "ZERO_PRICE",
+              "OUT_OF_STOCK",
+              "UNKNOWN_STOCK",
+              "DISABLED",
+              "QUANTITY_EXCEEDS_STOCK"
+            ]
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductCard",
+            "nullable": true
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99,
+            "nullable": true
+          },
+          "advertisedTotal": {
+            "$ref": "#/components/schemas/CartAmount",
+            "nullable": true
+          },
+          "pixTotal": {
+            "$ref": "#/components/schemas/CartAmount",
+            "nullable": true
+          },
+          "cardTotal": {
+            "$ref": "#/components/schemas/CartAmount",
+            "nullable": true
+          }
+        }
+      },
+      "CartQuote": {
+        "type": "object",
+        "required": [
+          "status",
+          "items",
+          "totals",
+          "maxItems",
+          "maxQuantity"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "EMPTY",
+              "COMPLETE",
+              "BLOCKED"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          },
+          "maxItems": {
+            "enum": [
+              20
+            ]
+          },
+          "maxQuantity": {
+            "enum": [
+              99
+            ]
+          },
+          "totals": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "advertised",
+              "pix",
+              "card"
+            ],
+            "properties": {
+              "advertised": {
+                "$ref": "#/components/schemas/CartAmount"
+              },
+              "pix": {
+                "$ref": "#/components/schemas/CartAmount",
+                "nullable": true
+              },
+              "card": {
+                "type": "object",
+                "nullable": true,
+                "required": [
+                  "total",
+                  "plans"
+                ],
+                "properties": {
+                  "total": {
+                    "$ref": "#/components/schemas/CartAmount"
+                  },
+                  "plans": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": {
+                      "$ref": "#/components/schemas/CartInstallmentPlan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CartInstallmentGroup": {
+        "type": "object",
+        "required": [
+          "quantity",
+          "amount"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "amount": {
+            "$ref": "#/components/schemas/CartAmount"
+          }
+        }
+      },
+      "CartInstallmentPlan": {
+        "type": "object",
+        "required": [
+          "count",
+          "groups"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "groups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/CartInstallmentGroup"
+            }
+          }
+        }
       }
     }
   }

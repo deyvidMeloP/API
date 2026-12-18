@@ -39,12 +39,18 @@ public final class CatalogPaymentPolicy {
             BigDecimal total = advertised.multiply(BigDecimal.ONE.subtract(settings.pixDiscountPercent().movePointLeft(2))).setScale(2, RoundingMode.HALF_UP);
             if (total.signum() > 0) pix = new PixPayment(money(total), percentage(advertised, total));
         }
-        CardPayment card = settings.cardEnabled() ? new CardPayment(money(advertised), plans(advertised)) : null;
+        CardPayment card = settings.cardEnabled() ? cardTotal(advertised) : null;
         return new CommercialTerms(true, pix == null && card == null ? "DISABLED" : "AVAILABLE", reference == null ? null : money(reference), discount, pix, card);
     }
 
     private CommercialTerms unavailable(String status, BigDecimal reference, String discount) {
         return new CommercialTerms(true, status, reference == null ? null : money(reference), discount, null, null);
+    }
+
+    public CardPayment cardTotal(BigDecimal total) {
+        if (total == null || total.signum() <= 0 || total.compareTo(new BigDecimal("2000000000000000")) >= 0 || total.stripTrailingZeros().scale() > 2)
+            throw new IllegalArgumentException("Total do cartão inválido");
+        return new CardPayment(money(total), plans(total));
     }
 
     private List<InstallmentPlan> plans(BigDecimal total) {

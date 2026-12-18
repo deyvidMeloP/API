@@ -6,7 +6,7 @@ import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import static com.Kabum.catalog.api.CatalogDtos.*;
 
-@RestControllerAdvice(assignableTypes = { CatalogController.class, CatalogHomeController.class }) public class CatalogExceptionHandler {
+@RestControllerAdvice(assignableTypes = { CatalogController.class, CatalogHomeController.class, com.Kabum.catalog.cart.CartController.class }) public class CatalogExceptionHandler {
     @ExceptionHandler(CatalogRequestException.class) public ResponseEntity<ApiProblem> request(CatalogRequestException error, HttpServletRequest request) {
         return response(error.status(), error.getMessage(), request);
     }
