@@ -58,4 +58,10 @@ class PhysicalModelGuardTests {
     void refusesAnyOtherDestination(String url) {
         assertFalse(PhysicalModelDatabase.accepts(environment(), url, "kabum_test"));
     }
+    @org.junit.jupiter.api.Test void cartCloneRequiresExactExplicitTarget() {
+        var e=new org.springframework.mock.env.MockEnvironment().withProperty("kabum.catalog.physical-model","true").withProperty("kabum.catalog.physical-database","kabum_cart_20261218");
+        org.junit.jupiter.api.Assertions.assertTrue(com.Kabum.Kabum.Configuration.PhysicalModelDatabase.accepts(e,"jdbc:postgresql://127.0.0.1:5434/kabum_cart_20261218","kabum_test"));
+        org.junit.jupiter.api.Assertions.assertFalse(com.Kabum.Kabum.Configuration.PhysicalModelDatabase.accepts(e,"jdbc:postgresql://127.0.0.1:5434/kabum_populated_20261217","kabum_test"));
+        org.junit.jupiter.api.Assertions.assertFalse(com.Kabum.Kabum.Configuration.PhysicalModelDatabase.accepts(e,"jdbc:postgresql://127.0.0.1:5434/kabum_cart_20261218","catalog_lab_owner"));
+    }
 }
