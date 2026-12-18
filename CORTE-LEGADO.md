@@ -13,3 +13,9 @@ O laboratório existente contém 05/07/08/09. Confirmar processo/diretório/list
 ## Comentários adicionados
 
 Nenhum comentário adicionado.
+
+## Campos antigos ausentes no catálogo povoado
+
+O adapter Product usa Integer nullable para scId e sbcId, coerente com os inteiros anuláveis de public.product/compatibility.product_record. Produtos sem classificação antiga conservam null no JSON; os IDs antigos presentes continuam números. Não se infere classificação por nomes, não se altera o catálogo e não se fabrica identificador zero.
+
+A regressão PostgreSQL compara os dois campos de todos os produtos por identidade com a view, incluindo nulos; a bateria existente mantém a verificação dos oito arrays HTTP. A compatibilidade é habilitada explicitamente apenas no teste isolado. O perfil local continua desativado e o padrão externo permanece vigente.

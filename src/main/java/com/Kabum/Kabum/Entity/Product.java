@@ -51,10 +51,10 @@ public class Product {
     private Long visits = 0L;
     
     @Column(name = "sc_id")
-    private int scId;
+    private Integer scId;
     
     @Column(name = "sbc_id")
-    private int sbcId;
+    private Integer sbcId;
     
     
     public int getIdProduct() {
@@ -93,11 +93,11 @@ public class Product {
         return visits == null ? 0 : visits;
     }
     
-    public int getScId() {
+    public Integer getScId() {
     	return scId;
     }
     
-    public int getSbcId() {
+    public Integer getSbcId() {
     	return sbcId;
     }
 }
